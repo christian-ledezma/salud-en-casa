@@ -957,6 +957,7 @@
     <string name="review_confirm_action">Enviar</string>
     <string name="review_confirm_back">Volver</string>
     <string name="review_mine_title">Tu calificación</string>
+    <string name="review_to_rate_mark">Por calificar</string>
     <string name="review_mine_visibility">Aparece en la ficha de %1$s sin tu nombre.</string>
 
     <string name="review_card_title_professional">¿Cómo fue atender a %1$s?</string>

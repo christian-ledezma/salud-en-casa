@@ -35,6 +35,7 @@ import bo.saludencasa.core.util.formatBob
 import bo.saludencasa.features.services.domain.model.AttentionDateKind
 import bo.saludencasa.features.services.domain.model.AttentionSide
 import bo.saludencasa.features.services.domain.model.AttentionSummary
+import bo.saludencasa.features.services.domain.model.ReviewMark
 import bo.saludencasa.features.services.domain.model.ServiceError
 import bo.saludencasa.features.services.domain.model.ServiceStatus
 import bo.saludencasa.ui.components.PrimaryButton
@@ -173,6 +174,7 @@ private fun AttentionCard(
         statusTone = attention.status.tone(),
         date = attention.cardDateText(),
         counterpart = attention.counterpartName,
+        review = attention.reviewMark.takeIf { it != ReviewMark.None }?.let { mark -> { ReviewMarkLine(mark) } },
         amount =
             ServiceCardAmount(
                 label = stringResource(R.string.service_card_amount_agreed),
@@ -263,6 +265,27 @@ private fun ServiceError.listMessageRes(): Int =
 
 private val previewAttentions =
     listOf(
+        AttentionSummary(
+            requestId = "r3",
+            status = ServiceStatus.COMPLETED,
+            finalAmountBob = BigDecimal("55.00"),
+            serviceTypeName = "Aplicación de inyectables",
+            counterpartName = "María Fernanda Quispe",
+            createdAt = Instant.parse("2026-11-24T13:00:00Z"),
+            scheduledAt = null,
+            startedAt = Instant.parse("2026-11-24T14:30:00Z"),
+            myRating = 4,
+        ),
+        AttentionSummary(
+            requestId = "r4",
+            status = ServiceStatus.COMPLETED,
+            finalAmountBob = BigDecimal("45.00"),
+            serviceTypeName = "Curación de heridas",
+            counterpartName = "Jorge Mamani",
+            createdAt = Instant.parse("2026-11-22T13:00:00Z"),
+            scheduledAt = null,
+            startedAt = Instant.parse("2026-11-22T16:00:00Z"),
+        ),
         AttentionSummary(
             requestId = "r1",
             status = ServiceStatus.ASSIGNED,

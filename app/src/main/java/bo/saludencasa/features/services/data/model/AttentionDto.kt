@@ -35,6 +35,7 @@ data class AttentionSummaryDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("scheduled_at") val scheduledAt: String? = null,
     @SerialName("started_at") val startedAt: String? = null,
+    @SerialName("my_rating") val myRating: Int? = null,
 )
 
 // A row of my_attention: the service, the frozen amount and the counterpart

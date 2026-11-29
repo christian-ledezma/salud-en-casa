@@ -20,7 +20,17 @@ data class AttentionSummary(
     val createdAt: Instant,
     val scheduledAt: Instant?,
     val startedAt: Instant?,
+    val myRating: Int? = null,
 ) {
+    // docs/decisions.md, 2026-11-28, HU-31, what the card says about the rating.
+    val reviewMark: ReviewMark
+        get() =
+            when {
+                myRating != null -> ReviewMark.Rated(myRating)
+                status == ServiceStatus.COMPLETED -> ReviewMark.ToRate
+                else -> ReviewMark.None
+            }
+
     // docs/decisions.md, 2026-11-04, HT-27, the date of the card.
     val cardDate: AttentionCardDate
         get() =
@@ -29,6 +39,16 @@ data class AttentionSummary(
                 startedAt != null -> AttentionCardDate(AttentionDateKind.STARTED, startedAt)
                 else -> AttentionCardDate(AttentionDateKind.AGREED, createdAt)
             }
+}
+
+sealed interface ReviewMark {
+    data class Rated(
+        val rating: Int,
+    ) : ReviewMark
+
+    data object ToRate : ReviewMark
+
+    data object None : ReviewMark
 }
 
 enum class AttentionDateKind {

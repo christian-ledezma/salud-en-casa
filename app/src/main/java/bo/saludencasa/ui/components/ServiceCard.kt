@@ -51,6 +51,7 @@ fun ServiceCard(
     distance: String? = null,
     place: String? = null,
     note: String? = null,
+    review: (@Composable () -> Unit)? = null,
     amount: ServiceCardAmount? = null,
     onClick: (() -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
@@ -97,6 +98,7 @@ fun ServiceCard(
             note?.let {
                 Text(text = it, style = typography.bodyMedium, color = colors.onSurfaceVariant)
             }
+            review?.invoke()
             amount?.let { CardAmount(it) }
             footer?.invoke()
         }

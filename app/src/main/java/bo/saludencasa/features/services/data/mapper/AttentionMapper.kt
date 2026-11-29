@@ -97,8 +97,11 @@ internal fun AttentionSummaryDto.toAttentionSummary(): AttentionSummary? {
         createdAt = parseInstant(createdAt) ?: return null,
         scheduledAt = scheduledAt?.let { parseInstant(it) ?: return null },
         startedAt = startedAt?.let { parseInstant(it) ?: return null },
+        myRating = myRating?.let { if (it in RATING_RANGE) it else return null },
     )
 }
+
+private val RATING_RANGE = 1..5
 
 // PostgREST writes the offset as +00:00, which Instant.parse does not take.
 private fun parseInstant(text: String): Instant? = runCatching { OffsetDateTime.parse(text).toInstant() }.getOrNull()
