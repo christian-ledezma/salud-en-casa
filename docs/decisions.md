@@ -7156,6 +7156,92 @@ omisión en el transformador; solo no muestra la marca. HU-32 agrega los ingreso
 
 ---
 
+## 2026-11-28 · HU-32: los ingresos del profesional se leen sobre «Mis atenciones», con un filtro de fechas y dos sumas del motor
+
+**Contexto.** HU-32 pide que el profesional vea cada atención con su monto y el estado de su pago, el total del período y un
+historial paginado y filtrable por rango de fechas (RF-13.2, RF-13.4, RNF-08). HT-26 ya había dejado escrito que esta historia
+no construye la lista, sino que agrega el ingreso, el resumen y el filtro sobre «Mis atenciones» (2026-11-03). La comisión que esa
+entrada nombraba ya no existe desde el 2026-11-22: el monto es íntegro del profesional (INV-10).
+
+**Decisión.** El autor eligió el 2026-11-28, con el prototipo (tableros F1 a F5):
+
+1. **Sobre «Mis atenciones» del profesional.** El filtro y una tarjeta de resumen son las primeras filas de la lista y se
+   desplazan con ella. La lista del paciente no cambia.
+2. **El resumen tiene dos cifras: «Cobrado» y «Por cobrar».** Cobrado es lo que HU-28 llamó así: `PROFESSIONAL_CONFIRMED`,
+   `BOTH_CONFIRMED` y `RESOLVED_PAID`. Por cobrar es lo completado con el pago `PENDING`, `PATIENT_CONFIRMED` o `DISPUTED`. Quedan
+   fuera las canceladas, las que todavía no se hicieron y las `RESOLVED_NOT_PAID`.
+3. **El filtro son atajos:** «Todo», «Este mes», «Mes anterior» y «Elegir fechas», que abre el calendario de rango de Material 3.
+   Empieza en «Todo».
+4. **La fecha que filtra es la que muestra la tarjeta:** la cita; si no hay, el inicio; antes de iniciar, el acuerdo (HT-27).
+5. **En una completada, el rótulo «Acordado» se reemplaza por el estado del pago:** «Cobrado», «Por cobrar», «Por confirmar»,
+   «En revisión» o «No pagado».
+6. **Solo el profesional ve el estado del pago en la tarjeta.**
+7. **Migración `hu32_income_and_date_range`:** `my_attentions` recibe `p_from` y `p_to` y devuelve `payment_status`;
+   `my_income(p_from, p_to)` devuelve `collected_bob` y `to_collect_bob`.
+
+**Razonamiento.**
+
+- *Sobre la lista que ya existe.* No suma un destino a la barra, que HT-25 fijó en cuatro, y no deja dos lugares con las mismas
+  atenciones. Se descartaron una pantalla «Mis ingresos», que duplicaba la lista, y un bloque en Inicio, que alargaba una
+  pantalla ya larga al 200 % (la razón por la que HT-26 tampoco lo puso ahí).
+- *Las sumas viven en el motor.* La lista es de 20 en 20 (RNF-08): sumar en el teléfono las tarjetas cargadas daría un total
+  falso en cuanto hubiera una segunda página. `my_income` agrega en una sola fila.
+- *Dos cifras y no una.* Quien lleva el control de su trabajo independiente necesita saber cuánto le deben, no solo cuánto
+  entró. Sumar todo lo acordado de las completadas habría contado como ingreso una atención que el administrador resolvió como no
+  pagada.
+- *Una sola regla para la tarjeta y el resumen.* `AttentionSummary.paymentMark` la expresa en el dominio y `my_income` en el
+  motor. Que coincidan lo comprueba el experimento, que sumó la lista con la regla del dominio y obtuvo lo mismo que la función.
+  Solo una atención completada lleva marca: el pago existe desde el acuerdo, en `PENDING`, y «Por cobrar» en una asignada contaría
+  trabajo no hecho.
+- *Por qué un rótulo y no una píldora.* El monto y su estado se leen juntos, y la tarjeta no crece al 200 % ni pone dos píldoras
+  que compiten con «Por calificar» de HU-31. El verde de «Cobrado» es el de estado, `#15782B`, que alcanza el contraste para
+  texto normal; «No pagado» usa el color de error; los demás, el texto secundario. El ámbar no lleva texto (`compose.md`).
+- *Empieza en «Todo».* La lista es también el camino a las atenciones asignadas y en curso (HT-26). Si empezara en «Este mes»,
+  una cita agendada para el mes próximo desaparecería.
+- *La fecha de la tarjeta.* Lo que se ve es lo que filtra: nadie encuentra en el rango una tarjeta con una fecha fuera de él. La
+  fecha de finalización dejaría fuera las asignadas y las canceladas, y la de cobro todo lo pendiente.
+- *El rango se arma en La Paz.* Las fechas del producto se muestran siempre en `America/La_Paz` (2026-10-15, HU-16), así que el
+  día elegido empieza a la medianoche de La Paz, no a la del teléfono ni a la de UTC. Los dos días elegidos cuentan: el motor
+  recibe desde el primero, incluido, hasta la medianoche del día siguiente al último, excluida.
+- *La página siguiente pide el mismo rango.* El modelo de vista guarda el rango con que leyó la primera página. Si el mes cambia
+  entre una página y otra, «Ver más» sigue la lista que está en pantalla y no mezcla dos meses.
+- *La página y las sumas se leen juntas.* Si una de las dos falla, falla la lectura, como antes: un resumen que no corresponde a
+  las tarjetas de abajo, o tarjetas sin resumen, dirían algo falso. Una relectura que venía en camino cuando se eligió otro
+  filtro se descarta, para no devolver el rango anterior.
+- *Un rango vacío no es una lista vacía.* «No tienes atenciones en estas fechas» deja el filtro a la vista y ofrece «Ver todo».
+  «Todavía no tienes atenciones» queda para quien nunca atendió.
+- *Las dos funciones son de definidor.* `service_requests` no tiene una política que deje al profesional leer una solicitud
+  inmediata ya aceptada, la razón por la que `my_attentions` ya lo era. Las dos comparan con `auth.uid()`, y `my_income` solo
+  suma las atenciones en que quien lee es el profesional, nunca las que recibe como paciente (INV-17). Ninguna escribe nada.
+- *El calendario es a pantalla completa.* Es el patrón de la muestra oficial de `DateRangePicker`: una fila con «Cerrar» y
+  «Aplicar», y el calendario debajo, sin la línea de fechas que se desplazaba (ver «Cambios tras el recorrido del autor»). «Aplicar» se activa solo con las dos fechas. Se pueden elegir días futuros, porque una cita
+  agendada cae en el futuro.
+- *Una aplicación instalada sigue funcionando.* Los dos parámetros nuevos tienen valor por omisión, de modo que la llamada con
+  tres argumentos sigue llegando a la función.
+
+**Cambios tras el recorrido del autor (2026-11-29).** El autor hizo dos observaciones y eligió la opción recomendada en cada
+una:
+
+- *El resumen se confundía con las tarjetas.* Ahora tiene el relleno `secondaryContainer` del tema, con el texto en
+  `onSecondaryContainer` y el ícono de pagos junto al título. El color de fondo distingue sin agregar altura, así que al 200 % la
+  tarjeta no crece. Sobre ese relleno, el verde de estado de la tarjeta (`#15782B`) da 4,36:1 en claro, por debajo del 4,5:1 que
+  pide el texto normal. Por eso «Cobrado» usa en el resumen el verde profundo `onPositiveContainer` del tema: 7,6:1 en claro y
+  8:1 en oscuro. En la tarjeta blanca, el rótulo sigue con el verde de estado (5,6:1). Se descartaron un borde sin relleno, que
+  distingue menos en oscuro, y un título «Atenciones» que empujaba las tarjetas al 200 %.
+- *El texto del calendario se desplazaba.* Material 3 pone bajo el título una línea «Fecha de inicio – Fecha de fin» que cambia
+  de largo con cada toque, y un lápiz para escribir las fechas a mano. Las dos se quitaron (`headline = null`,
+  `showModeToggle = false`). Queda el título «Elige las fechas» sobre el calendario. El rango se ve resaltado en el calendario, y
+  al aplicarlo queda escrito en el atajo y en el resumen.
+
+**Límite que se declara.** El remoto no tiene ningún pago en disputa ni por confirmar, así que «En revisión» y «Por confirmar» se
+verifican con pruebas de dominio, de interfaz y vistas previas, no en el recorrido. El experimento sí comprobó que un cobro
+declarado mueve las sumas, dentro de la transacción que se deshizo.
+
+**Consecuencia.** El Sprint 9 queda con el historial de los dos lados. HU-33, el registro del administrador, no reutiliza
+`my_income`, que es de quien lee.
+
+---
+
 ## Plantilla para entradas nuevas
 
 ```

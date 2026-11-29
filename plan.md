@@ -1036,18 +1036,98 @@ botones en espera de otras pantallas); no son de esta historia y ya eran un lím
 
 **Requisitos:** RF-13.1, RF-13.4, RNF-08, INV-04.
 
-### HU-32 · Consultar mi historial e ingresos `[ ]` — 5 puntos
+### HU-32 · Consultar mi historial e ingresos `[x]` — 2026-11-29 — 5 puntos
 
 > Como **profesional**, quiero **ver mis atenciones con su detalle económico**,
 > para **llevar el control de mi trabajo independiente**.
 
+**Decisiones del autor (2026-11-28).** Los ingresos van sobre «Mis atenciones» del profesional: el filtro y un resumen con
+«Cobrado» y «Por cobrar» son las primeras filas de la lista. El filtro tiene los atajos «Todo», «Este mes», «Mes anterior» y
+«Elegir fechas», y empieza en «Todo». Filtra por la fecha que muestra la tarjeta. En una completada, el estado del pago reemplaza
+al rótulo «Acordado», y solo lo ve el profesional. Registrado en `docs/decisions.md`, 2026-11-28. Prototipo aprobado: tableros F1 a
+F5 del lienzo «HU-29 a HU-32».
+
 **Criterios de aceptación**
 
-- [ ] Dado que atendí pacientes, cuando abro mi historial, entonces veo cada
-      atención con su monto y el estado de su pago.
-- [ ] Dado que abro mi historial, cuando consulto el resumen, entonces veo el total
-      del período.
-- [ ] El historial está paginado y filtrable por rango de fechas.
+- [x] Dado que atendí pacientes, cuando abro mi historial, entonces veo cada
+      atención con su monto y el estado de su pago. **Verificado con el experimento SQL**: `my_attentions` devolvió el estado del
+      pago de las diez atenciones del profesional. En el cliente, `PaymentMarkTest` recorre los ocho estados del pago, y
+      `eachCompletedCardSaysWhereItsPaymentStands` muestra «Cobrado», «Por confirmar», «En revisión» y «No pagado» en lugar de
+      «Acordado» al 200 %. `thePatientsCardSaysNothingAboutThePayment` comprueba que la tarjeta del paciente no cambia.
+- [x] Dado que abro mi historial, cuando consulto el resumen, entonces veo el total
+      del período. **Verificado con el experimento**: `my_income` devolvió Bs 175,00 cobrado y Bs 55,00 por cobrar en todo el
+      historial y en noviembre, y cero en octubre, que solo tiene canceladas. La misma regla aplicada a las filas de la lista dio las
+      mismas dos sumas. Un cobro declarado dentro de la transacción las movió a Bs 230,00 y cero, y subir 500 a todas las tarifas no
+      las cambió (INV-04). El paciente, un tercero y una sesión anónima no leen nada. En el cliente,
+      `theProfessionalReadsTheSumsWithTheFirstPage`, `choosingThisMonthAsksTheListAndTheSumsForTheSameDays` y
+      `aFailedSumFailsTheReadInsteadOfShowingNoIncome`.
+- [x] El historial está paginado y filtrable por rango de fechas. **Verificado con el experimento**: noviembre devolvió 8
+      atenciones y octubre 2, ninguna fuera del rango. El borde del rango cuenta el primer instante y excluye el último. La llamada
+      con tres argumentos de una aplicación ya instalada sigue devolviendo las diez. El tope de 100 se mantiene. En el cliente:
+      - `IncomePeriodTest`: los atajos, el mes anterior de enero, el último día de cada mes y el rango en La Paz;
+      - `theNextPageAsksForTheRangeOfTheListOnScreen`;
+      - `aRangeWithoutAttentionsKeepsTheFilter`;
+      - `aRefreshUnderWayDoesNotUndoANewFilter`;
+      - `applyWaitsForTheSecondDay` y `aRangeWithoutAttentionsOffersToSeeEverything`.
+
+**Experimento SQL (2026-11-28).** Un solo bloque, como `chris.ledezma.s` y `ledezma.aramayo.73` sobre sus atenciones reales, con la
+migración aplicada en la misma transacción y `rollback` al final. Diecisiete resultados, todos los esperados. Sin residuo. Después
+se aplicó con `db push`.
+
+**Mutaciones.** Dieciséis, todas muertas:
+- `PROFESSIONAL_CONFIRMED` contado como por cobrar;
+- la marca en cualquier estado;
+- la disputa como «Por cobrar»;
+- el mes anterior igual al actual;
+- el último día excluido;
+- el fin de mes fijo en 30;
+- un estado de pago desconocido leído como nulo;
+- la página siguiente sin rango;
+- las sumas pedidas para todo;
+- el paciente leyendo ingresos;
+- la relectura vieja que no se descarta;
+- el rango vacío convertido en «sin atenciones»;
+- la tarjeta del paciente con el pago;
+- la tarjeta que ignora el rótulo;
+- «Aplicar» con una sola fecha;
+- «Ver todo» que no pide nada.
+
+La primera versión de la primera mutación no compiló, porque el `when` exhaustivo ya impide olvidar un estado. Se reescribió para
+mover el estado de grupo. «Aplicar» con una sola fecha sobrevivió en la primera pasada: ninguna prueba elegía un solo día. Por eso
+se agregó `applyWaitsForTheSecondDay`.
+
+**Resultado (2026-11-28).** `./gradlew build` terminó sin error: **1425 pruebas, 0 fallos, 0 omitidas**. `ktlintCheck` no tuvo
+hallazgos y `lint` no tuvo errores; sus 96 avisos son anteriores y ninguno cae en lo que tocó la historia. La historia dejó 32
+pruebas más que HU-31: 13 del dominio, 4 del mapeador, 7 del modelo de vista y 8 de interfaz.
+
+**Qué no cubre ninguna prueba.**
+- El texto recortado dentro de su contenedor, que se miró en las vistas previas del profesional en claro, oscuro, al 200 % y con
+  un rango vacío.
+- El calendario a pantalla completa, que el catálogo de capturas no dibuja porque es un diálogo. Que su texto ya no se desplace
+  se confirma en el emulador. Lo cubren
+  `choosingDatesOpensTheCalendarThatNeedsBothDays` y `applyWaitsForTheSecondDay`, que pulsan los días con su acción de clic: bajo
+  Robolectric, un toque inyectado no llega a la ventana del diálogo.
+- «Por confirmar» y «En revisión» en el remoto, que no tiene pagos en esos estados.
+
+**Recorrido del autor (2026-11-29).** El autor recorrió la historia con dos emuladores, el profesional `chris.ledezma.s` y el
+paciente `ledezma.aramayo.73`, y dejó dos observaciones:
+- El resumen se confundía con las tarjetas de las atenciones.
+- Al elegir fechas, la línea «Fecha de inicio – Fecha de fin» del calendario se desplazaba con cada toque, en fuente normal y en
+  grande.
+
+Eligió la opción recomendada en las dos:
+- El resumen tiene ahora el relleno celeste del tema y el ícono de pagos.
+- El calendario quedó sin esa línea y sin el lápiz de escribir las fechas.
+
+Como el verde de «Cobrado» no alcanzaba el contraste sobre el relleno en claro (4,36:1), en el resumen usa el verde profundo del
+tema (7,6:1). Las vistas previas se miraron otra vez en claro, oscuro y al 200 %. Registrado en `docs/decisions.md`, 2026-11-28,
+HU-32, «Cambios tras el recorrido del autor».
+
+Después volvió a recorrer los dos cambios en el emulador, en fuente normal y al 200 %, y los informó **sin observaciones**. Con
+eso se cerró la historia.
+
+**Lo que quedó en el remoto.** Solo la migración `hu32_income_and_date_range`. El recorrido no confirmó cobros ni cambió datos.
+La atención de Aplicación de inyectables de Bs 55,00 sigue con el pago pendiente, disponible para un próximo recorrido de pago.
 
 **Requisitos:** RF-13.2, RF-13.4, RNF-08.
 

@@ -123,7 +123,7 @@ pasa a «Nombres retirados», al final.
 | Atención / Servicio | `Service` | Atención acordada y prestada |
 | La atención | `Attention` / `AttentionScreen` / `my_attention` | Pantalla del acuerdo cerrado, en `features/services`: monto congelado, estado y contraparte, sin teléfono ni llamada; se coordina por la conversación. `my_attention` es un definidor solo para las partes, con la contraparte relativa a `auth.uid()` (`docs/decisions.md`, 2026-10-30) |
 | Lado de la atención | `AttentionSide` | `PATIENT` o `PROFESSIONAL`: cuál de sus dos lados lee una persona. Solo elige entre filas propias y no concede nada (INV-17) |
-| Mis atenciones | `MyAttentionsScreen` / `AttentionSummary` / `my_attentions` | Lo acordado con su estado, segunda vista de «Solicitudes» en los dos roles, y el historial del paciente. Cada fila lleva solo lo que su tarjeta muestra, también completadas y canceladas, y la calificación propia (HT-26, HT-27, HU-31) |
+| Mis atenciones | `MyAttentionsScreen` / `AttentionSummary` / `my_attentions` | Lo acordado con su estado, segunda vista de «Solicitudes» en los dos roles, y el historial del paciente. Cada fila lleva solo lo que su tarjeta muestra, también completadas y canceladas, y la calificación propia. La del profesional lleva además el filtro de fechas, los ingresos y el estado del pago (HT-26, HT-27, HU-31, HU-32) |
 | Fecha de la tarjeta | `cardDate` / `AttentionCardDate` / `AttentionDateKind` | La cita si la hay; si no, el inicio; antes de iniciar, el acuerdo |
 | Atención activa | `my_active_attention` / `GetActiveAttentionUseCase` / `ActiveAttentionResult` | La que está en curso y, si no hay, la próxima asignada. La abre la fila «Tu atención» de Inicio, en los dos roles |
 | Avance de la atención | `AttentionStep` / `nextStep` / `AdvanceAttentionUseCase` | `MarkArrival` y `MarkCompleted`, lo que el profesional marca a continuación. El paciente nunca tiene un paso, y marcar dos veces no hace nada (HU-23) |
@@ -179,6 +179,9 @@ pasa a «Nombres retirados», al final.
 | Aviso de pago revisado | `PAYMENT_RESOLVED` / `PaymentResolved` | A cada parte, en un envío propio, con el nombre de la otra, el monto, el tipo de servicio y el sentido en `status`; abre la atención. Nunca nombra al administrador |
 | Señal del pago | `notify_attention_payment_changed` | Un cambio de estado del pago avisa al tema `attention:<request_id>`, así la atención abierta se relee |
 | Anular el pago | `cancel_payment_with_service` | Disparador que lleva el pago a `CANCELLED` al cancelarse la atención. Ningún cliente lo hace: `guard_payment_confirmation` exige el servicio cancelado, y de ese estado no se sale |
+| Marca del pago | `PaymentMark` / `paymentMark` / `payment_status` en `my_attentions` | Lo que la tarjeta del profesional dice del pago en lugar de «Acordado»: `COLLECTED` («Cobrado»), `TO_COLLECT` («Por cobrar»), `TO_CONFIRM` («Por confirmar»), `IN_REVIEW` («En revisión»), `NOT_PAID` («No pagado») o `NONE`. Solo una atención completada lleva marca; el paciente no la ve (HU-32) |
+| Ingresos | `Income` / `my_income` / `collected_bob`, `to_collect_bob` / `IncomeSummaryCard` | Lo cobrado y lo que falta cobrar del profesional en un rango, sumado en el motor con la misma regla que la marca del pago, nunca en el teléfono (HU-32) |
+| Período del historial | `IncomePeriod` (`All`, `ThisMonth`, `PreviousMonth`, `Custom`) / `DayRange` / `AttentionRange` / `p_from`, `p_to` | El filtro de fechas de «Mis atenciones» del profesional. Los dos días elegidos cuentan, en la zona de La Paz; el motor recibe desde la medianoche del primero, incluida, hasta la del día siguiente al último, excluida (HU-32) |
 
 ## Suscripción del profesional
 
@@ -273,7 +276,7 @@ pasa a «Nombres retirados», al final.
 | Solicitudes cerca de ti | `NearbyRequests` | Las primeras tres de la bandeja en el Inicio del profesional, con «Ver todas» |
 | Tu solicitud | `PatientHomeUiState.Content.activeRequest` | La inmediata activa del paciente en su Inicio. Un atajo: si su lectura falla, no se dibuja |
 | Vistas de Solicitudes | `RequestsTabContent` / `ProfessionalRequestsTab` / `PatientRequestsTab` / `RequestsView` | `REQUESTS` («Disponibles» o «Mis solicitudes») y `MY_ATTENTIONS`. Salir del destino vuelve a la primera; volver de una atención conserva la vista |
-| Tarjeta común | `ServiceCard` / `ServiceCardAmount` | La tarjeta de las tres listas: los dos lados leen lo mismo en el mismo lugar. Sus ranuras `review` (antes del monto) y `footer` (después) son de HU-31 y HU-30 |
+| Tarjeta común | `ServiceCard` / `ServiceCardAmount` | La tarjeta de las tres listas: los dos lados leen lo mismo en el mismo lugar. Sus ranuras `review` (antes del monto) y `footer` (después) son de HU-31 y HU-30; el rótulo del monto lleva un tono, `AmountLabelTone`, desde HU-32 |
 | Píldora de estado | `StatusBadge` / `StatusTone` | El estado de una solicitud o atención, igual dondequiera que se lea |
 | Deslizar para actualizar | `RefreshableContent` / `ListRefresher` / `ListRefresh` | Relee la primera página; si falla, deja la lista como estaba y lo dice |
 | Selector desplegable | `ExpandableOptionPicker` | Para elegir entre muchas opciones de nombre largo, como los tipos de servicio |
