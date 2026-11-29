@@ -978,20 +978,61 @@ Aplicación de inyectables de Bs 55,00**. Es otra de las que se indicaron (Bs 45
 por otra. El motor recalculó solo la reputación del paciente a **4,00** con **1** calificación, y la del profesional como profesional
 siguió en **4,00** con **3**, que es lo que exige INV-17. Son evidencia y no se limpian.
 
-### HU-31 · Consultar mi historial de atenciones `[ ]` — 5 puntos
+### HU-31 · Consultar mi historial de atenciones `[x]` — 2026-11-28 — 5 puntos
 
 > Como **paciente**, quiero **ver todas las atenciones que recibí**, para
 > **consultar lo que se hizo y volver a contactar a quien me atendió bien**.
 
+**Decisiones del autor (2026-11-28).** El historial es «Mis atenciones», que ya existía (HT-26, HT-27); la tarjeta gana la marca de
+la calificación (estrellas propias, «Por calificar» o nada), vale para los dos lados y toda la tarjeta abre la atención. Registrado en
+`docs/decisions.md`, 2026-11-28. Prototipo aprobado: tableros E1 a E3 de «HU-29 a HU-31».
+
 **Criterios de aceptación**
 
-- [ ] Dado que tuve atenciones, cuando abro mi historial, entonces las veo con
-      fecha, profesional, servicio, monto, estado y mi calificación.
-- [ ] Dado que abro una atención del historial, cuando la consulto, entonces accedo
-      a su conversación, donde está el detalle de lo realizado.
-- [ ] El historial está paginado y ordenado de la más reciente a la más antigua.
-- [ ] Dado que un profesional cambia su tarifa, cuando consulto una atención
-      pasada, entonces el monto no cambia.
+- [x] Dado que tuve atenciones, cuando abro mi historial, entonces las veo con
+      fecha, profesional, servicio, monto, estado y mi calificación. **Verificado con el experimento SQL**: la lista del paciente
+      devolvió las 10 atenciones con monto y estado, y `my_rating` en las 3 que calificó (5, 4 y 3) y vacío en las demás, ninguna
+      de ellas sin completar. En el cliente, `theRatingOfTheReaderReachesTheSummary`,
+      `aCompletedAttentionWithoutMyRatingIsToRate`, `aCompletedAttentionShowsTheRatingGivenInsteadOfToRate`,
+      `anAttentionThatCannotBeRatedYetHasNoMark` y `aRatedAttentionShowsMyStarsAndAnUnratedOneSaysItIsToRate`.
+- [x] Dado que abro una atención del historial, cuando la consulto, entonces accedo
+      a su conversación, donde está el detalle de lo realizado. **Ya cumplido por HT-26 y HT-27**, que hacen que cada tarjeta abra
+      la atención y esta tenga «Conversación» en cualquier estado (`tappingACardOpensItsAttention`).
+- [x] El historial está paginado y ordenado de la más reciente a la más antigua. **Verificado con el experimento**: 0 pares fuera
+      de orden, un límite de 2 devolvió 2 filas y un desplazamiento enorme devolvió 0. **Límite**: con solo 10 atenciones en el
+      remoto, el tope de 100 por página no se pudo demostrar cortando, solo que un límite de un millón no falla.
+- [x] Dado que un profesional cambia su tarifa, cuando consulto una atención
+      pasada, entonces el monto no cambia. **Verificado con el experimento** (`historicalServiceKeepsItsFrozenAmountAfterRateChange`,
+      INV-04): se sumaron 500 a la tarifa base y al precio de referencia de cada servicio del profesional, y los diez montos de la lista
+      fueron idénticos. El paciente y el profesional intentaron reescribir `final_amount_bob` y el motor respondió «permission denied»
+      a los dos; después, 0 servicios con el monto cambiado.
+- [x] El profesional ve en su lista la calificación que él dio, y nunca la que recibió. **Verificado con el experimento** (INV-17): el
+      profesional leyó `my_rating` solo en la atención que él calificó (4) y vacío en las otras dos que el paciente calificó, y el
+      paciente que pidió el lado del profesional leyó 0 filas, igual que el profesional que pidió el del paciente y un tercero.
+- [x] Dado el 200 % de fuente y un teléfono de 320 dp, cuando uso la lista, entonces cada control se alcanza, se muestra y no se sale de
+      los bordes. **Verificado** por `aRatedAttentionShowsMyStarsAndAnUnratedOneSaysItIsToRate` y **mirando** las vistas previas en
+      claro, oscuro y al 200 %: las estrellas, «Tu calificación» y «Por calificar» caben dentro de la tarjeta y el rótulo baja a su
+      propia línea cuando no cabe junto a las estrellas.
+
+**Experimento SQL (2026-11-28).** Un solo bloque, como `ledezma.aramayo.73` y `chris.ledezma.s` sobre sus atenciones reales, con la
+migración aplicada en la misma transacción y `rollback` al final. Diecisiete resultados, todos los esperados. Sin residuo. Después se
+aplicó con `db push`. No fue necesario crear datos: el remoto ya tenía atenciones completadas, canceladas y asignadas, con y sin
+calificación.
+
+**Mutaciones.** Diez, todas muertas: «Por calificar» para cualquier estado, el estado comprobado antes que la calificación, el rango del
+mapeador sin comprobar o con sus extremos corridos (0 a 5 y 1 a 6), la calificación descartada por el mapeador, las estrellas
+quitadas, «Por calificar» sin dibujar, la tarjeta que ignora la marca y la ranura sin invocar.
+
+**Resultado (2026-11-28).** `./gradlew build` terminó sin error: **1393 pruebas, 0 fallos, 0 omitidas**, y `ktlintCheck` y `lint` sin
+hallazgos. La historia dejó 8 pruebas más que HU-30: 3 del dominio, 3 del mapeador y 2 de interfaz.
+
+**Qué no cubre ninguna prueba.** El texto recortado dentro de su contenedor, que se miró en las vistas previas. Y el tope de 100 por
+página, que el remoto no tiene filas para demostrar. El catálogo de capturas dejó seis vistas previas sin renderizar (diálogos y
+botones en espera de otras pantallas); no son de esta historia y ya eran un límite del renderizador.
+
+**Recorrido del autor (2026-11-28).** Aun sin ser una historia crítica, el autor la recorrió con dos emuladores, el paciente `ledezma.aramayo.73` y el profesional `chris.ledezma.s`, siguiendo los catorce pasos que se le entregaron: las estrellas propias en las completadas calificadas, «Por calificar» en las otras, las canceladas y asignadas sin marca, la calificación de una atención desde su tarjeta y el regreso a la lista, la conversación de una atención cancelada, el monto congelado tras cambiar la tarifa del profesional, la lista del profesional con la calificación que él dio y ninguna de las que recibió, y la letra al máximo con el tema oscuro. Lo informó **sin observaciones**, y con eso se cerró la historia.
+
+**Lo que quedó en el remoto.** Una calificación nueva, del paciente al profesional: **5 estrellas sobre la atención de Aplicación de inyectables de Bs 45,00 del 4 de noviembre (09:14)**, que estaba «Por calificar». Con ella el profesional queda con **4 calificaciones** como profesional, y las de Bs 35,00 (4), Bs 55,00 (5), Bs 95,00 (3) y Bs 45,00 (5) dan un promedio de **4,25**. Sin calificar por el paciente queda solo la de Bs 45,00 del 4 de noviembre a las 00:42. La reputación del paciente sigue en 4,00 con 1. Son evidencia y no se limpian.
 
 **Requisitos:** RF-13.1, RF-13.4, RNF-08, INV-04.
 

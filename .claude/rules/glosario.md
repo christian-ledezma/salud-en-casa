@@ -123,7 +123,7 @@ pasa a «Nombres retirados», al final.
 | Atención / Servicio | `Service` | Atención acordada y prestada |
 | La atención | `Attention` / `AttentionScreen` / `my_attention` | Pantalla del acuerdo cerrado, en `features/services`: monto congelado, estado y contraparte, sin teléfono ni llamada; se coordina por la conversación. `my_attention` es un definidor solo para las partes, con la contraparte relativa a `auth.uid()` (`docs/decisions.md`, 2026-10-30) |
 | Lado de la atención | `AttentionSide` | `PATIENT` o `PROFESSIONAL`: cuál de sus dos lados lee una persona. Solo elige entre filas propias y no concede nada (INV-17) |
-| Mis atenciones | `MyAttentionsScreen` / `AttentionSummary` / `my_attentions` | Lo acordado con su estado, segunda vista de «Solicitudes» en los dos roles. Cada fila lleva solo lo que su tarjeta muestra, también completadas y canceladas (HT-26, HT-27) |
+| Mis atenciones | `MyAttentionsScreen` / `AttentionSummary` / `my_attentions` | Lo acordado con su estado, segunda vista de «Solicitudes» en los dos roles, y el historial del paciente. Cada fila lleva solo lo que su tarjeta muestra, también completadas y canceladas, y la calificación propia (HT-26, HT-27, HU-31) |
 | Fecha de la tarjeta | `cardDate` / `AttentionCardDate` / `AttentionDateKind` | La cita si la hay; si no, el inicio; antes de iniciar, el acuerdo |
 | Atención activa | `my_active_attention` / `GetActiveAttentionUseCase` / `ActiveAttentionResult` | La que está en curso y, si no hay, la próxima asignada. La abre la fila «Tu atención» de Inicio, en los dos roles |
 | Avance de la atención | `AttentionStep` / `nextStep` / `AdvanceAttentionUseCase` | `MarkArrival` y `MarkCompleted`, lo que el profesional marca a continuación. El paciente nunca tiene un paso, y marcar dos veces no hace nada (HU-23) |
@@ -212,6 +212,7 @@ pasa a «Nombres retirados», al final.
 | Quién lee `reviews` | `reviews_select_own` | Solo el autor y el administrador. El cliente nunca consulta la tabla: la ficha lee `professional_reviews` y la atención lee `my_attention` (HU-29) |
 | Reputación del paciente | `PatientReputation` / `patient_rating`, `patient_total_reviews` | Promedio y total que ven los profesionales en la tarjeta de la bandeja, en el Inicio y en el detalle antes de ofertar: `request_inbox` e `inbox_request` los devuelven, sin identidad. Sin calificaciones es `None`, nunca un cero (HU-30) |
 | Línea de reputación | `PatientReputationLine` / `patientReputationText` | La insignia ámbar con el promedio y «Paciente · N calificaciones», o «Paciente sin calificaciones». Los textos de lista usan la forma en una línea |
+| Marca de la calificación | `ReviewMark` / `reviewMark` / `my_rating` / `ReviewMarkLine` | Lo que la tarjeta de «Mis atenciones» dice de la calificación: `Rated` con las estrellas propias, `ToRate` si está completada y sin calificación suya, `None` en el resto. La calificación gana sobre el estado, y una fuera de 1 a 5 hace ilegible la fila. Para los dos lados, y nunca lo que la otra parte calificó (HU-31) |
 
 ## Verificación y revisión
 
@@ -272,7 +273,7 @@ pasa a «Nombres retirados», al final.
 | Solicitudes cerca de ti | `NearbyRequests` | Las primeras tres de la bandeja en el Inicio del profesional, con «Ver todas» |
 | Tu solicitud | `PatientHomeUiState.Content.activeRequest` | La inmediata activa del paciente en su Inicio. Un atajo: si su lectura falla, no se dibuja |
 | Vistas de Solicitudes | `RequestsTabContent` / `ProfessionalRequestsTab` / `PatientRequestsTab` / `RequestsView` | `REQUESTS` («Disponibles» o «Mis solicitudes») y `MY_ATTENTIONS`. Salir del destino vuelve a la primera; volver de una atención conserva la vista |
-| Tarjeta común | `ServiceCard` / `ServiceCardAmount` | La tarjeta de las tres listas: los dos lados leen lo mismo en el mismo lugar |
+| Tarjeta común | `ServiceCard` / `ServiceCardAmount` | La tarjeta de las tres listas: los dos lados leen lo mismo en el mismo lugar. Sus ranuras `review` (antes del monto) y `footer` (después) son de HU-31 y HU-30 |
 | Píldora de estado | `StatusBadge` / `StatusTone` | El estado de una solicitud o atención, igual dondequiera que se lea |
 | Deslizar para actualizar | `RefreshableContent` / `ListRefresher` / `ListRefresh` | Relee la primera página; si falla, deja la lista como estaba y lo dice |
 | Selector desplegable | `ExpandableOptionPicker` | Para elegir entre muchas opciones de nombre largo, como los tipos de servicio |

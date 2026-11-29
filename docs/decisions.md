@@ -7106,6 +7106,56 @@ y se documenta (FA-27).
 
 ---
 
+## 2026-11-28 · HU-31: el historial del paciente es «Mis atenciones», y la tarjeta dice qué calificó o qué falta calificar
+
+**Contexto.** HU-31 pide que el paciente vea sus atenciones con fecha, profesional, servicio, monto, estado y su
+calificación, paginadas de la más reciente a la más antigua, y que el monto no cambie si el profesional cambia su tarifa.
+Al planificar se comprobó que «Mis atenciones» (HT-26, HT-27) ya cubre todo salvo la calificación: lista todas las atenciones
+en cualquier estado, de 20 en 20, con el monto congelado, y cada tarjeta abre la atención, donde está la conversación. HU-29
+dejó además dicho que la marca «Por calificar» la traía esta historia (2026-11-26).
+
+**Decisión.** El autor aprobó el 2026-11-28, con el prototipo:
+
+1. **El historial es «Mis atenciones».** No hay una pantalla ni una consulta nuevas.
+2. **La tarjeta lleva una marca:** las estrellas propias con «Tu calificación» si ya calificó; «Por calificar» si la atención
+   está completada y no tiene calificación suya; nada si está asignada, en curso o cancelada.
+3. **Vale para los dos lados.** El profesional ve la que él dio al paciente, con las mismas reglas.
+4. **Toda la tarjeta abre la atención**, también la marcada «Por calificar». No hay un botón propio.
+5. **Migración `hu31_my_rating_in_my_attentions`:** `my_attentions` devuelve `my_rating`.
+
+**Razonamiento.**
+
+- *Una sola lista.* HT-27 fijó que cada atención se ve una sola vez y en un solo lugar. Un «Historial» aparte repetiría la
+  consulta y obligaría a explicar en qué se distingue de «Mis atenciones»; ningún criterio pide separar lo activo de lo pasado.
+- *La marca se decide en el dominio.* `AttentionSummary.reviewMark` da `Rated`, `ToRate` o `None`, de modo que la pantalla
+  solo dibuja y la regla («solo una completada se puede calificar») se prueba sin pantalla. La calificación gana sobre el
+  estado: una atención calificada nunca dice «Por calificar».
+- *Solo la calificación propia.* La unión con `reviews` se ata a `author_id = auth.uid()`, como `my_attention` (HU-29): lo que la
+  otra parte calificó de quien lee nunca sale por esta función (INV-17). La función es de definidor porque `reviews` solo la
+  lee su autor.
+- *`my_active_attention` no cambia.* Devuelve atenciones asignadas o en curso, que todavía no se pueden calificar; la fila de
+  Inicio no necesita la marca.
+- *Una calificación fuera de 1 a 5 hace ilegible la fila.* Es un desajuste de contrato, como un estado desconocido (HU-30): el
+  transformador la descarta y el repositorio informa un error, en lugar de dibujar una cantidad inventada de estrellas.
+- *Un tercer espacio en la tarjeta común.* `ServiceCard` gana la ranura `review`, antes del monto, y no usa `footer`, que queda
+  después y que HU-30 ya ocupa con la reputación del paciente. El monto sigue siendo lo último que se lee, como en el resto de
+  las listas.
+- *Sin botón «Calificar».* Una tarjeta ya táctil con un segundo destino dentro cuesta con el lector de pantalla y al 200 %, y
+  «Calificar la atención» necesita una estrella ya elegida, que en la lista no existe.
+- *El monto congelado se demuestra en el motor.* Nada del código cliente puede garantizar INV-04; lo garantiza que ningún
+  cliente pueda escribir `final_amount_bob`. El experimento cambió la tarifa base y el precio de referencia de cada servicio
+  del profesional y la lista siguió devolviendo los mismos montos; el paciente y el profesional intentaron reescribir
+  `services` y el motor lo negó con «permission denied».
+
+**Límite que se declara.** El tope de 100 por página se sostiene en el cuerpo de la función, pero el remoto tiene diez
+atenciones: el experimento pidió un límite de un millón y recibió diez, así que lo que prueba es que no falla, no que corte
+en 100. Lo mismo pasa con las páginas largas: el desplazamiento mayor que la lista devuelve cero filas.
+
+**Consecuencia.** Una aplicación instalada antes de esta migración sigue leyendo la lista, porque `my_rating` tiene valor por
+omisión en el transformador; solo no muestra la marca. HU-32 agrega los ingresos sobre la misma lista.
+
+---
+
 ## Plantilla para entradas nuevas
 
 ```
