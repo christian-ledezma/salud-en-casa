@@ -1,5 +1,6 @@
 package bo.saludencasa.features.services.domain.usecase
 
+import bo.saludencasa.features.services.domain.model.AttentionRange
 import bo.saludencasa.features.services.domain.model.AttentionSide
 import bo.saludencasa.features.services.domain.model.MyAttentionsPageResult
 import bo.saludencasa.features.services.domain.model.MyAttentionsResult
@@ -12,8 +13,9 @@ class GetMyAttentionsUseCase(
     suspend operator fun invoke(
         side: AttentionSide,
         offset: Int,
+        range: AttentionRange = AttentionRange.All,
     ): MyAttentionsPageResult =
-        when (val result = repository.getMyAttentions(side = side, offset = offset, limit = PAGE_SIZE)) {
+        when (val result = repository.getMyAttentions(side = side, offset = offset, limit = PAGE_SIZE, range = range)) {
             is MyAttentionsResult.Loaded -> {
                 MyAttentionsPageResult.Loaded(
                     attentions = result.attentions,

@@ -53,6 +53,16 @@ fun formatDate(
     locale: Locale,
 ): String = at.atZone(AppointmentZone).toLocalDate().format(skeleton("EEEdMMMy", locale))
 
+fun formatDayMonth(
+    date: LocalDate,
+    locale: Locale,
+): String = date.format(skeleton("dMMM", locale))
+
+fun formatDayMonthYear(
+    date: LocalDate,
+    locale: Locale,
+): String = date.format(skeleton("dMMMy", locale))
+
 fun formatFullDate(
     date: LocalDate,
     locale: Locale,

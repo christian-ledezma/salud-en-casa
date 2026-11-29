@@ -5,7 +5,9 @@ import bo.saludencasa.features.services.data.model.ActiveAttentionParams
 import bo.saludencasa.features.services.data.model.AttentionDto
 import bo.saludencasa.features.services.data.model.AttentionRequestIdParam
 import bo.saludencasa.features.services.data.model.AttentionSummaryDto
+import bo.saludencasa.features.services.data.model.IncomeDto
 import bo.saludencasa.features.services.data.model.MyAttentionsParams
+import bo.saludencasa.features.services.data.model.MyIncomeParams
 import bo.saludencasa.features.services.data.model.ServiceStatusRow
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -33,10 +35,22 @@ class SupabaseServiceDataSource(
         role: String,
         offset: Int,
         limit: Int,
+        from: String?,
+        to: String?,
     ): List<AttentionSummaryDto> =
         supabase.postgrest
-            .rpc(MY_ATTENTIONS, MyAttentionsParams(role = role, limit = limit, offset = offset))
+            .rpc(MY_ATTENTIONS, MyAttentionsParams(role = role, limit = limit, offset = offset, from = from, to = to))
             .decodeList<AttentionSummaryDto>()
+
+    // my_income aggregates, so it always answers one row.
+    suspend fun fetchMyIncome(
+        from: String?,
+        to: String?,
+    ): IncomeDto? =
+        supabase.postgrest
+            .rpc(MY_INCOME, MyIncomeParams(from = from, to = to))
+            .decodeList<IncomeDto>()
+            .firstOrNull()
 
     suspend fun fetchActiveAttention(role: String): AttentionSummaryDto? =
         supabase.postgrest
@@ -120,5 +134,6 @@ class SupabaseServiceDataSource(
         const val MY_ATTENTION = "my_attention"
         const val MY_ATTENTIONS = "my_attentions"
         const val MY_ACTIVE_ATTENTION = "my_active_attention"
+        const val MY_INCOME = "my_income"
     }
 }

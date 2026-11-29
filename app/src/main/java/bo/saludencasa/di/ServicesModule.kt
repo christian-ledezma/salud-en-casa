@@ -13,6 +13,7 @@ import bo.saludencasa.features.services.domain.usecase.ConfirmReceiptUseCase
 import bo.saludencasa.features.services.domain.usecase.GetActiveAttentionUseCase
 import bo.saludencasa.features.services.domain.usecase.GetAttentionUseCase
 import bo.saludencasa.features.services.domain.usecase.GetMyAttentionsUseCase
+import bo.saludencasa.features.services.domain.usecase.GetMyIncomeUseCase
 import bo.saludencasa.features.services.domain.usecase.ObserveAttentionUseCase
 import bo.saludencasa.features.services.presentation.AttentionViewModel
 import bo.saludencasa.features.services.presentation.MyAttentionsViewModel
@@ -26,6 +27,7 @@ val servicesModule =
 
         factory { GetAttentionUseCase(get()) }
         factory { GetMyAttentionsUseCase(get()) }
+        factory { GetMyIncomeUseCase(get()) }
         factory { GetActiveAttentionUseCase(get()) }
         factory { AdvanceAttentionUseCase(get()) }
         factory { ObserveAttentionUseCase(get()) }
@@ -48,5 +50,5 @@ val servicesModule =
                 acceptReceipt = get(),
             )
         }
-        viewModel { (side: AttentionSide) -> MyAttentionsViewModel(side, get()) }
+        viewModel { (side: AttentionSide) -> MyAttentionsViewModel(side, get(), get()) }
     }

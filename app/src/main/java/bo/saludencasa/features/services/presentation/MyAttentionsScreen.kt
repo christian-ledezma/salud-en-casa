@@ -35,6 +35,10 @@ import bo.saludencasa.core.util.formatBob
 import bo.saludencasa.features.services.domain.model.AttentionDateKind
 import bo.saludencasa.features.services.domain.model.AttentionSide
 import bo.saludencasa.features.services.domain.model.AttentionSummary
+import bo.saludencasa.features.services.domain.model.DayRange
+import bo.saludencasa.features.services.domain.model.IncomePeriod
+import bo.saludencasa.features.services.domain.model.PaymentMark
+import bo.saludencasa.features.services.domain.model.PaymentStatus
 import bo.saludencasa.features.services.domain.model.ReviewMark
 import bo.saludencasa.features.services.domain.model.ServiceError
 import bo.saludencasa.features.services.domain.model.ServiceStatus
@@ -49,12 +53,14 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 
 internal data class MyAttentionsActions(
     val onOpenAttention: (String) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onLoadMore: () -> Unit = {},
     val onPullToRefresh: () -> Unit = {},
+    val onSelectPeriod: (IncomePeriod) -> Unit = {},
 )
 
 // docs/decisions.md, 2026-11-04, HT-27, the view model is keyed on the side.
@@ -82,6 +88,7 @@ fun MyAttentionsScreen(
                 onRetry = viewModel::load,
                 onLoadMore = viewModel::onLoadMore,
                 onPullToRefresh = viewModel::onPullToRefresh,
+                onSelectPeriod = viewModel::onSelectPeriod,
             ),
         modifier = modifier,
     )
@@ -146,9 +153,22 @@ internal fun MyAttentionsContent(
                     if (listRefresh.failed) {
                         item(key = "refresh_failed") { RefreshFailedNotice() }
                     }
+                    uiState.income?.let { header ->
+                        item(key = "period_filter") {
+                            PeriodFilter(header = header, onSelectPeriod = actions.onSelectPeriod)
+                        }
+                        item(key = "income_summary") { IncomeSummaryCard(header = header) }
+                        if (uiState.attentions.isEmpty()) {
+                            item(key = "empty_in_range") {
+                                EmptyInRange(onShowAll = { actions.onSelectPeriod(IncomePeriod.All) })
+                            }
+                        }
+                    }
                     items(uiState.attentions, key = AttentionSummary::requestId) { attention ->
                         AttentionCard(
                             attention = attention,
+                            // Only the professional's list carries income (2026-11-28, HU-32).
+                            showsPayment = uiState.income != null,
                             onClick = { actions.onOpenAttention(attention.requestId) },
                         )
                     }
@@ -164,9 +184,11 @@ internal fun MyAttentionsContent(
 @Composable
 private fun AttentionCard(
     attention: AttentionSummary,
+    showsPayment: Boolean,
     onClick: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val payment = attention.paymentMark.takeIf { showsPayment } ?: PaymentMark.NONE
 
     ServiceCard(
         title = attention.serviceTypeName,
@@ -177,9 +199,10 @@ private fun AttentionCard(
         review = attention.reviewMark.takeIf { it != ReviewMark.None }?.let { mark -> { ReviewMarkLine(mark) } },
         amount =
             ServiceCardAmount(
-                label = stringResource(R.string.service_card_amount_agreed),
+                label = stringResource(payment.labelRes() ?: R.string.service_card_amount_agreed),
                 value = formatBob(attention.finalAmountBob, locale),
                 agreed = true,
+                labelTone = payment.labelTone(),
             ),
         onClick = onClick,
     )
@@ -275,6 +298,7 @@ private val previewAttentions =
             scheduledAt = null,
             startedAt = Instant.parse("2026-11-24T14:30:00Z"),
             myRating = 4,
+            paymentStatus = PaymentStatus.PENDING,
         ),
         AttentionSummary(
             requestId = "r4",
@@ -285,6 +309,7 @@ private val previewAttentions =
             createdAt = Instant.parse("2026-11-22T13:00:00Z"),
             scheduledAt = null,
             startedAt = Instant.parse("2026-11-22T16:00:00Z"),
+            paymentStatus = PaymentStatus.BOTH_CONFIRMED,
         ),
         AttentionSummary(
             requestId = "r1",
@@ -295,6 +320,7 @@ private val previewAttentions =
             createdAt = Instant.parse("2026-11-03T13:00:00Z"),
             scheduledAt = Instant.parse("2026-11-05T14:30:00Z"),
             startedAt = null,
+            paymentStatus = PaymentStatus.PENDING,
         ),
         AttentionSummary(
             requestId = "r2",
@@ -337,6 +363,84 @@ private fun MyAttentionsDarkPreview() {
 @Composable
 private fun MyAttentionsLargeFontPreview() {
     MyAttentionsPreviewFrame(MyAttentionsUiState.Content(previewAttentions, endReached = false))
+}
+
+private val previewProfessionalAttentions =
+    previewAttentions +
+        listOf(
+            AttentionSummary(
+                requestId = "r5",
+                status = ServiceStatus.COMPLETED,
+                finalAmountBob = BigDecimal("45.00"),
+                serviceTypeName = "Aplicación de inyectables",
+                counterpartName = "Jorge Mamani",
+                createdAt = Instant.parse("2026-10-30T13:00:00Z"),
+                scheduledAt = null,
+                startedAt = Instant.parse("2026-10-30T14:00:00Z"),
+                paymentStatus = PaymentStatus.RESOLVED_NOT_PAID,
+            ),
+            AttentionSummary(
+                requestId = "r6",
+                status = ServiceStatus.COMPLETED,
+                finalAmountBob = BigDecimal("80.00"),
+                serviceTypeName = "Curación de heridas",
+                counterpartName = "María Fernanda Quispe",
+                createdAt = Instant.parse("2026-10-28T13:00:00Z"),
+                scheduledAt = null,
+                startedAt = Instant.parse("2026-10-28T14:00:00Z"),
+                paymentStatus = PaymentStatus.DISPUTED,
+            ),
+        )
+
+private val previewProfessionalContent =
+    MyAttentionsUiState.Content(previewProfessionalAttentions, endReached = false, income = previewIncome)
+
+@Preview(name = "My attentions professional", showBackground = true)
+@Composable
+private fun MyAttentionsProfessionalPreview() {
+    MyAttentionsPreviewFrame(previewProfessionalContent)
+}
+
+@Preview(
+    name = "My attentions professional dark",
+    showBackground = true,
+    uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun MyAttentionsProfessionalDarkPreview() {
+    MyAttentionsPreviewFrame(
+        previewProfessionalContent.copy(
+            income =
+                previewIncome.copy(
+                    period = IncomePeriod.ThisMonth,
+                    days = DayRange(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)),
+                ),
+        ),
+    )
+}
+
+@Preview(name = "My attentions professional large font", showBackground = true, fontScale = 2f, widthDp = 320)
+@Composable
+private fun MyAttentionsProfessionalLargeFontPreview() {
+    MyAttentionsPreviewFrame(previewProfessionalContent)
+}
+
+@Preview(name = "My attentions professional empty range", showBackground = true)
+@Composable
+private fun MyAttentionsProfessionalEmptyRangePreview() {
+    val range = DayRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 7))
+    MyAttentionsPreviewFrame(
+        MyAttentionsUiState.Content(
+            attentions = emptyList(),
+            endReached = true,
+            income =
+                previewIncome.copy(
+                    period = IncomePeriod.Custom(range),
+                    days = range,
+                    income = previewIncome.income.copy(collectedBob = BigDecimal.ZERO, toCollectBob = BigDecimal.ZERO),
+                ),
+        ),
+    )
 }
 
 @Preview(name = "My attentions empty", showBackground = true)

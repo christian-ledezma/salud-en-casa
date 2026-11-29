@@ -32,10 +32,17 @@ import bo.saludencasa.R
 import bo.saludencasa.ui.theme.SaludEnCasaTheme
 import bo.saludencasa.ui.theme.Spacing
 
+enum class AmountLabelTone {
+    NEUTRAL,
+    POSITIVE,
+    NEGATIVE,
+}
+
 data class ServiceCardAmount(
     val label: String,
     val value: String,
     val agreed: Boolean,
+    val labelTone: AmountLabelTone = AmountLabelTone.NEUTRAL,
 )
 
 // docs/decisions.md, 2026-11-04, HT-27, one card for every list.
@@ -164,7 +171,12 @@ private fun CardAmount(amount: ServiceCardAmount) {
         Text(
             text = amount.label,
             style = MaterialTheme.typography.labelMedium,
-            color = colors.onSurfaceVariant,
+            color =
+                when (amount.labelTone) {
+                    AmountLabelTone.NEUTRAL -> colors.onSurfaceVariant
+                    AmountLabelTone.POSITIVE -> SaludEnCasaTheme.statusColors.positive
+                    AmountLabelTone.NEGATIVE -> colors.error
+                },
             modifier = Modifier.weight(1f),
         )
         Text(

@@ -16,6 +16,22 @@ data class MyAttentionsParams(
     @SerialName("p_role") val role: String,
     @SerialName("p_limit") val limit: Int,
     @SerialName("p_offset") val offset: Int,
+    @SerialName("p_from") val from: String? = null,
+    @SerialName("p_to") val to: String? = null,
+)
+
+@Serializable
+data class MyIncomeParams(
+    @SerialName("p_from") val from: String?,
+    @SerialName("p_to") val to: String?,
+)
+
+@Serializable
+data class IncomeDto(
+    @Serializable(with = BigDecimalSerializer::class)
+    @SerialName("collected_bob") val collectedBob: BigDecimal,
+    @Serializable(with = BigDecimalSerializer::class)
+    @SerialName("to_collect_bob") val toCollectBob: BigDecimal,
 )
 
 @Serializable
@@ -36,6 +52,7 @@ data class AttentionSummaryDto(
     @SerialName("scheduled_at") val scheduledAt: String? = null,
     @SerialName("started_at") val startedAt: String? = null,
     @SerialName("my_rating") val myRating: Int? = null,
+    @SerialName("payment_status") val paymentStatus: String? = null,
 )
 
 // A row of my_attention: the service, the frozen amount and the counterpart

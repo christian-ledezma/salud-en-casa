@@ -3,10 +3,12 @@ package bo.saludencasa.features.services.data.repository
 import bo.saludencasa.features.services.data.datasource.SupabaseServiceDataSource
 import bo.saludencasa.features.services.data.mapper.toAttention
 import bo.saludencasa.features.services.data.mapper.toAttentionSummary
+import bo.saludencasa.features.services.data.mapper.toIncome
 import bo.saludencasa.features.services.data.mapper.toServiceError
 import bo.saludencasa.features.services.domain.model.ActiveAttentionResult
 import bo.saludencasa.features.services.domain.model.AdvanceAttentionResult
 import bo.saludencasa.features.services.domain.model.AnswerPaymentResult
+import bo.saludencasa.features.services.domain.model.AttentionRange
 import bo.saludencasa.features.services.domain.model.AttentionResult
 import bo.saludencasa.features.services.domain.model.AttentionSide
 import bo.saludencasa.features.services.domain.model.AttentionStep
@@ -14,6 +16,7 @@ import bo.saludencasa.features.services.domain.model.CancelAttentionError
 import bo.saludencasa.features.services.domain.model.CancelAttentionResult
 import bo.saludencasa.features.services.domain.model.ConfirmPaymentError
 import bo.saludencasa.features.services.domain.model.ConfirmPaymentResult
+import bo.saludencasa.features.services.domain.model.IncomeResult
 import bo.saludencasa.features.services.domain.model.MyAttentionsResult
 import bo.saludencasa.features.services.domain.model.PaymentAnswer
 import bo.saludencasa.features.services.domain.model.PaymentMethod
@@ -48,6 +51,7 @@ class ServiceRepository(
         side: AttentionSide,
         offset: Int,
         limit: Int,
+        range: AttentionRange,
     ): MyAttentionsResult {
         if (dataSource.currentUserId() == null) {
             return MyAttentionsResult.Failure(ServiceError.NotSignedIn)
@@ -55,14 +59,33 @@ class ServiceRepository(
 
         return try {
             val attentions =
-                dataSource.fetchMyAttentions(side.name, offset, limit).map { dto ->
-                    dto.toAttentionSummary() ?: return MyAttentionsResult.Failure(ServiceError.Unexpected)
-                }
+                dataSource
+                    .fetchMyAttentions(side.name, offset, limit, range.from?.toString(), range.to?.toString())
+                    .map { dto ->
+                        dto.toAttentionSummary() ?: return MyAttentionsResult.Failure(ServiceError.Unexpected)
+                    }
             MyAttentionsResult.Loaded(attentions)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
             MyAttentionsResult.Failure(failure.toServiceError())
+        }
+    }
+
+    override suspend fun getMyIncome(range: AttentionRange): IncomeResult {
+        if (dataSource.currentUserId() == null) {
+            return IncomeResult.Failure(ServiceError.NotSignedIn)
+        }
+
+        return try {
+            val dto =
+                dataSource.fetchMyIncome(range.from?.toString(), range.to?.toString())
+                    ?: return IncomeResult.Failure(ServiceError.Unexpected)
+            IncomeResult.Loaded(dto.toIncome())
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            IncomeResult.Failure(failure.toServiceError())
         }
     }
 

@@ -2,12 +2,14 @@ package bo.saludencasa.features.services.data.mapper
 
 import bo.saludencasa.features.services.data.model.AttentionDto
 import bo.saludencasa.features.services.data.model.AttentionSummaryDto
+import bo.saludencasa.features.services.data.model.IncomeDto
 import bo.saludencasa.features.services.domain.model.Attention
 import bo.saludencasa.features.services.domain.model.AttentionCancellation
 import bo.saludencasa.features.services.domain.model.AttentionPayment
 import bo.saludencasa.features.services.domain.model.AttentionPlace
 import bo.saludencasa.features.services.domain.model.AttentionSummary
 import bo.saludencasa.features.services.domain.model.Counterpart
+import bo.saludencasa.features.services.domain.model.Income
 import bo.saludencasa.features.services.domain.model.MyReview
 import bo.saludencasa.features.services.domain.model.PaymentMethod
 import bo.saludencasa.features.services.domain.model.PaymentStatus
@@ -98,8 +100,14 @@ internal fun AttentionSummaryDto.toAttentionSummary(): AttentionSummary? {
         scheduledAt = scheduledAt?.let { parseInstant(it) ?: return null },
         startedAt = startedAt?.let { parseInstant(it) ?: return null },
         myRating = myRating?.let { if (it in RATING_RANGE) it else return null },
+        paymentStatus =
+            paymentStatus?.let { raw ->
+                PaymentStatus.entries.firstOrNull { it.name == raw } ?: return null
+            },
     )
 }
+
+internal fun IncomeDto.toIncome(): Income = Income(collectedBob = collectedBob, toCollectBob = toCollectBob)
 
 private val RATING_RANGE = 1..5
 
