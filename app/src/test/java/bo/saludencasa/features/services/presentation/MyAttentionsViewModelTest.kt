@@ -4,28 +4,41 @@ import bo.saludencasa.MainDispatcherRule
 import bo.saludencasa.core.util.ListRefresh
 import bo.saludencasa.features.services.FakeServiceRepository
 import bo.saludencasa.features.services.attentionSummary
+import bo.saludencasa.features.services.domain.model.AttentionRange
 import bo.saludencasa.features.services.domain.model.AttentionSide
+import bo.saludencasa.features.services.domain.model.DayRange
+import bo.saludencasa.features.services.domain.model.Income
+import bo.saludencasa.features.services.domain.model.IncomePeriod
 import bo.saludencasa.features.services.domain.model.ServiceError
 import bo.saludencasa.features.services.domain.model.ServiceStatus
 import bo.saludencasa.features.services.domain.usecase.GetMyAttentionsUseCase
+import bo.saludencasa.features.services.domain.usecase.GetMyIncomeUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 
 class MyAttentionsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
     private val repository = FakeServiceRepository()
+    private var today = LocalDate.of(2026, 11, 28)
+    private val november =
+        AttentionRange(Instant.parse("2026-11-01T04:00:00Z"), Instant.parse("2026-12-01T04:00:00Z"))
 
     private fun TestScope.viewModel(side: AttentionSide = AttentionSide.PROFESSIONAL): MyAttentionsViewModel {
-        val viewModel = MyAttentionsViewModel(side, GetMyAttentionsUseCase(repository))
+        val viewModel =
+            MyAttentionsViewModel(side, GetMyAttentionsUseCase(repository), GetMyIncomeUseCase(repository), { today })
         advanceUntilIdle()
         return viewModel
     }
@@ -198,5 +211,115 @@ class MyAttentionsViewModelTest {
             advanceUntilIdle()
 
             assertEquals(1, viewModel.content().attentions.size)
+        }
+
+    // docs/decisions.md, 2026-11-28, HU-32: the summary and the cards under it speak of
+    // the same range, from the first read on.
+    @Test
+    fun theProfessionalReadsTheSumsWithTheFirstPage() =
+        runTest {
+            repository.attentions = stored(2)
+            repository.income = Income(BigDecimal("175.00"), BigDecimal("55.00"))
+
+            val header = viewModel().content().income!!
+
+            assertEquals(IncomePeriod.All, header.period)
+            assertEquals(Income(BigDecimal("175.00"), BigDecimal("55.00")), header.income)
+            assertEquals(listOf(AttentionRange.All), repository.incomeRangesRead)
+            assertEquals(listOf(AttentionRange.All), repository.rangesRead)
+        }
+
+    @Test
+    fun choosingThisMonthAsksTheListAndTheSumsForTheSameDays() =
+        runTest {
+            repository.attentions = stored(2)
+            val viewModel = viewModel()
+
+            viewModel.onSelectPeriod(IncomePeriod.ThisMonth)
+            advanceUntilIdle()
+
+            assertEquals(november, repository.rangesRead.last())
+            assertEquals(november, repository.incomeRangesRead.last())
+            assertEquals(
+                DayRange(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)),
+                viewModel.content().income!!.days,
+            )
+        }
+
+    // The next page continues the list on screen: if the month turned in between, it still
+    // asks for the range the first page was read with.
+    @Test
+    fun theNextPageAsksForTheRangeOfTheListOnScreen() =
+        runTest {
+            repository.attentions = stored(GetMyAttentionsUseCase.PAGE_SIZE + 1)
+            val viewModel = viewModel()
+            viewModel.onSelectPeriod(IncomePeriod.ThisMonth)
+            advanceUntilIdle()
+
+            today = LocalDate.of(2026, 12, 1)
+            viewModel.onLoadMore()
+            advanceUntilIdle()
+
+            assertEquals(november, repository.rangesRead.last())
+            assertEquals(GetMyAttentionsUseCase.PAGE_SIZE + 1, viewModel.content().attentions.size)
+        }
+
+    // A range with nothing in it keeps the filter on screen, so it can be changed.
+    @Test
+    fun aRangeWithoutAttentionsKeepsTheFilter() =
+        runTest {
+            repository.attentions = stored(1)
+            val viewModel = viewModel()
+
+            repository.attentions = emptyList()
+            viewModel.onSelectPeriod(IncomePeriod.PreviousMonth)
+            advanceUntilIdle()
+
+            val content = viewModel.content()
+            assertTrue(content.attentions.isEmpty())
+            assertEquals(IncomePeriod.PreviousMonth, content.income!!.period)
+        }
+
+    @Test
+    fun aFailedSumFailsTheReadInsteadOfShowingNoIncome() =
+        runTest {
+            repository.attentions = stored(1)
+            repository.incomeError = ServiceError.NetworkUnavailable
+
+            assertEquals(MyAttentionsUiState.Failed(ServiceError.NetworkUnavailable), viewModel().uiState.value)
+        }
+
+    // RF-13.2 is the professional's: the patient's list neither reads income nor filters.
+    @Test
+    fun thePatientNeverReadsIncomeNorFilters() =
+        runTest {
+            repository.attentions = stored(1)
+            val viewModel = viewModel(AttentionSide.PATIENT)
+
+            viewModel.onSelectPeriod(IncomePeriod.ThisMonth)
+            advanceUntilIdle()
+
+            assertNull(viewModel.content().income)
+            assertTrue(repository.incomeRangesRead.isEmpty())
+            assertEquals(setOf(AttentionRange.All), repository.rangesRead.toSet())
+        }
+
+    // A refresh started before the filter changed must not bring back the old range.
+    @Test
+    fun aRefreshUnderWayDoesNotUndoANewFilter() =
+        runTest {
+            repository.attentions = stored(1)
+            val viewModel = viewModel()
+
+            val hold = CompletableDeferred<Unit>()
+            repository.holdNextAttentionsRead = hold
+            viewModel.refresh()
+            advanceUntilIdle()
+            viewModel.onSelectPeriod(IncomePeriod.ThisMonth)
+            advanceUntilIdle()
+            hold.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(IncomePeriod.ThisMonth, viewModel.content().income!!.period)
         }
 }

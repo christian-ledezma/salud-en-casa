@@ -2,6 +2,7 @@ package bo.saludencasa.features.services.data.mapper
 
 import bo.saludencasa.features.services.data.model.AttentionDto
 import bo.saludencasa.features.services.data.model.AttentionSummaryDto
+import bo.saludencasa.features.services.data.model.IncomeDto
 import bo.saludencasa.features.services.domain.model.PaymentMethod
 import bo.saludencasa.features.services.domain.model.PaymentStatus
 import bo.saludencasa.features.services.domain.model.ServiceError
@@ -289,6 +290,7 @@ class AttentionMapperTest {
         scheduledAt: String? = null,
         startedAt: String? = null,
         myRating: Int? = null,
+        paymentStatus: String? = null,
     ) = AttentionSummaryDto(
         requestId = "r1",
         status = status,
@@ -299,7 +301,38 @@ class AttentionMapperTest {
         scheduledAt = scheduledAt,
         startedAt = startedAt,
         myRating = myRating,
+        paymentStatus = paymentStatus,
     )
+
+    // docs/decisions.md, 2026-11-28, HU-32: the payment status decides what the
+    // professional's card says, so one the client does not know drops the row instead of
+    // showing it as unpaid.
+    @Test
+    fun thePaymentStatusReachesTheSummary() {
+        assertEquals(
+            PaymentStatus.RESOLVED_NOT_PAID,
+            summaryDto(paymentStatus = "RESOLVED_NOT_PAID").toAttentionSummary()?.paymentStatus,
+        )
+    }
+
+    @Test
+    fun aPaymentStatusTheClientDoesNotKnowRejectsTheRow() {
+        assertNull(summaryDto(paymentStatus = "SETTLED").toAttentionSummary())
+    }
+
+    // my_active_attention sends no payment, and its row is still a row.
+    @Test
+    fun aRowWithoutPaymentStatusIsRead() {
+        assertNull(summaryDto().toAttentionSummary()!!.paymentStatus)
+    }
+
+    @Test
+    fun theSumsOfTheEngineKeepTheirScale() {
+        val income = IncomeDto(BigDecimal("175.00"), BigDecimal("55.00")).toIncome()
+
+        assertEquals(BigDecimal("175.00"), income.collectedBob)
+        assertEquals(BigDecimal("55.00"), income.toCollectBob)
+    }
 
     // docs/decisions.md, 2026-11-28, HU-31: a rating outside 1 to 5 is a contract
     // mismatch, not a card with a made-up number of stars.

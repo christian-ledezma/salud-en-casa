@@ -7,6 +7,7 @@ import bo.saludencasa.features.services.domain.model.Attention
 import bo.saludencasa.features.services.domain.model.AttentionCancellation
 import bo.saludencasa.features.services.domain.model.AttentionPayment
 import bo.saludencasa.features.services.domain.model.AttentionPlace
+import bo.saludencasa.features.services.domain.model.AttentionRange
 import bo.saludencasa.features.services.domain.model.AttentionResult
 import bo.saludencasa.features.services.domain.model.AttentionSide
 import bo.saludencasa.features.services.domain.model.AttentionStep
@@ -16,6 +17,8 @@ import bo.saludencasa.features.services.domain.model.CancelAttentionResult
 import bo.saludencasa.features.services.domain.model.ConfirmPaymentError
 import bo.saludencasa.features.services.domain.model.ConfirmPaymentResult
 import bo.saludencasa.features.services.domain.model.Counterpart
+import bo.saludencasa.features.services.domain.model.Income
+import bo.saludencasa.features.services.domain.model.IncomeResult
 import bo.saludencasa.features.services.domain.model.MyAttentionsResult
 import bo.saludencasa.features.services.domain.model.MyReview
 import bo.saludencasa.features.services.domain.model.PaymentAnswer
@@ -37,6 +40,13 @@ class FakeServiceRepository : IServiceRepository {
     var attentionsError: ServiceError? = null
     var activeAttention: ActiveAttentionResult = ActiveAttentionResult.None
     val sidesRead = mutableListOf<AttentionSide>()
+    val rangesRead = mutableListOf<AttentionRange>()
+
+    // Holds only the next read of the list, so a later one can overtake it.
+    var holdNextAttentionsRead: CompletableDeferred<Unit>? = null
+    var income: Income = Income(collectedBob = BigDecimal.ZERO, toCollectBob = BigDecimal.ZERO)
+    var incomeError: ServiceError? = null
+    val incomeRangesRead = mutableListOf<AttentionRange>()
     var advanceError: ServiceError? = null
     var holdAdvance: CompletableDeferred<Unit>? = null
     val advances = mutableListOf<AttentionStep>()
@@ -61,10 +71,21 @@ class FakeServiceRepository : IServiceRepository {
         side: AttentionSide,
         offset: Int,
         limit: Int,
+        range: AttentionRange,
     ): MyAttentionsResult {
         sidesRead += side
+        rangesRead += range
+        holdNextAttentionsRead?.let { hold ->
+            holdNextAttentionsRead = null
+            hold.await()
+        }
         return attentionsError?.let(MyAttentionsResult::Failure)
             ?: MyAttentionsResult.Loaded(attentions.drop(offset).take(limit))
+    }
+
+    override suspend fun getMyIncome(range: AttentionRange): IncomeResult {
+        incomeRangesRead += range
+        return incomeError?.let(IncomeResult::Failure) ?: IncomeResult.Loaded(income)
     }
 
     override suspend fun getActiveAttention(side: AttentionSide): ActiveAttentionResult {
@@ -242,6 +263,7 @@ fun attentionSummary(
     scheduledAt: Instant? = null,
     startedAt: Instant? = null,
     myRating: Int? = null,
+    paymentStatus: PaymentStatus? = null,
 ): AttentionSummary =
     AttentionSummary(
         requestId = requestId,
@@ -253,6 +275,7 @@ fun attentionSummary(
         scheduledAt = scheduledAt,
         startedAt = startedAt,
         myRating = myRating,
+        paymentStatus = paymentStatus,
     )
 
 fun attention(
