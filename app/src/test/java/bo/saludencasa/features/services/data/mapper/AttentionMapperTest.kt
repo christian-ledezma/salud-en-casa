@@ -288,6 +288,7 @@ class AttentionMapperTest {
         status: String = "COMPLETED",
         scheduledAt: String? = null,
         startedAt: String? = null,
+        myRating: Int? = null,
     ) = AttentionSummaryDto(
         requestId = "r1",
         status = status,
@@ -297,7 +298,28 @@ class AttentionMapperTest {
         createdAt = "2026-10-29T12:00:00.123456+00:00",
         scheduledAt = scheduledAt,
         startedAt = startedAt,
+        myRating = myRating,
     )
+
+    // docs/decisions.md, 2026-11-28, HU-31: a rating outside 1 to 5 is a contract
+    // mismatch, not a card with a made-up number of stars.
+    @Test
+    fun theRatingOfTheReaderReachesTheSummary() {
+        assertEquals(4, summaryDto(myRating = 4).toAttentionSummary()?.myRating)
+    }
+
+    @Test
+    fun aRowWithoutMyRatingIsNotRated() {
+        assertNull(summaryDto().toAttentionSummary()?.myRating)
+    }
+
+    @Test
+    fun aRatingOutsideOneToFiveRejectsTheRow() {
+        assertNull(summaryDto(myRating = 0).toAttentionSummary())
+        assertNull(summaryDto(myRating = 6).toAttentionSummary())
+        assertEquals(1, summaryDto(myRating = 1).toAttentionSummary()?.myRating)
+        assertEquals(5, summaryDto(myRating = 5).toAttentionSummary()?.myRating)
+    }
 
     // The start decides the date of the card: read wrong, the card says «Acordada»
     // for an attention under way.

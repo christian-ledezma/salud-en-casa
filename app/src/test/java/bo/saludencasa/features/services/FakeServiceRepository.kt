@@ -241,6 +241,7 @@ fun attentionSummary(
     status: ServiceStatus = ServiceStatus.ASSIGNED,
     scheduledAt: Instant? = null,
     startedAt: Instant? = null,
+    myRating: Int? = null,
 ): AttentionSummary =
     AttentionSummary(
         requestId = requestId,
@@ -251,6 +252,7 @@ fun attentionSummary(
         createdAt = Instant.parse("2026-10-29T12:00:00Z"),
         scheduledAt = scheduledAt,
         startedAt = startedAt,
+        myRating = myRating,
     )
 
 fun attention(

@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -81,6 +82,44 @@ class MyAttentionsScreenLargeFontTest {
         composeRule.assertFitsTheScreenWithoutScrolling(
             composeRule.onNodeWithText(string(R.string.attention_status_cancelled)),
         )
+    }
+
+    // docs/decisions.md, 2026-11-28, HU-31: both marks reachable at 200 % and 320 dp.
+    @Test
+    fun aRatedAttentionShowsMyStarsAndAnUnratedOneSaysItIsToRate() {
+        show(
+            MyAttentionsUiState.Content(
+                attentions =
+                    listOf(
+                        attentionSummary(requestId = "r1", status = ServiceStatus.COMPLETED, myRating = 4),
+                        attentionSummary(requestId = "r2", status = ServiceStatus.COMPLETED),
+                    ),
+                endReached = true,
+            ),
+        )
+
+        composeRule.assertFitsTheScreenWithoutScrolling(
+            composeRule.onNodeWithText(string(R.string.review_mine_title)),
+        )
+        composeRule.assertFitsTheScreenWithoutScrolling(
+            composeRule.onNodeWithContentDescription(string(R.string.cd_review_rating_out_of_five, 4)),
+        )
+        composeRule.assertFitsTheScreenWithoutScrolling(
+            composeRule.onNodeWithText(string(R.string.review_to_rate_mark)),
+        )
+    }
+
+    @Test
+    fun anAttentionThatCannotBeRatedYetSaysNothingAboutIt() {
+        show(
+            MyAttentionsUiState.Content(
+                attentions = listOf(attentionSummary(status = ServiceStatus.IN_PROGRESS)),
+                endReached = true,
+            ),
+        )
+
+        composeRule.onNodeWithText(string(R.string.review_to_rate_mark)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.review_mine_title)).assertDoesNotExist()
     }
 
     // The card is the way back to the attention and its conversation: the hole

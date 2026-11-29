@@ -32,4 +32,29 @@ class AttentionSummaryTest {
 
         assertEquals(AttentionCardDate(AttentionDateKind.AGREED, attention.createdAt), attention.cardDate)
     }
+
+    // docs/decisions.md, 2026-11-28, HU-31: the card names what is still missing only
+    // where a rating is possible.
+    @Test
+    fun aCompletedAttentionWithoutMyRatingIsToRate() {
+        assertEquals(
+            ReviewMark.ToRate,
+            attentionSummary(status = ServiceStatus.COMPLETED).reviewMark,
+        )
+    }
+
+    @Test
+    fun aCompletedAttentionShowsTheRatingGivenInsteadOfToRate() {
+        assertEquals(
+            ReviewMark.Rated(4),
+            attentionSummary(status = ServiceStatus.COMPLETED, myRating = 4).reviewMark,
+        )
+    }
+
+    @Test
+    fun anAttentionThatCannotBeRatedYetHasNoMark() {
+        listOf(ServiceStatus.ASSIGNED, ServiceStatus.IN_PROGRESS, ServiceStatus.CANCELLED).forEach { status ->
+            assertEquals(ReviewMark.None, attentionSummary(status = status).reviewMark)
+        }
+    }
 }
