@@ -7242,6 +7242,65 @@ declarado mueve las sumas, dentro de la transacción que se deshizo.
 
 ---
 
+## 2026-11-29 · HU-33: el registro del administrador tiene dos vistas, filtra en el motor y no muestra conversaciones, motivos ni contactos
+
+**Contexto.** HU-33 pide que el administrador vea las solicitudes y atenciones de la plataforma con estado, participantes y
+montos, que pueda filtrarlas por estado y por fechas, y que nunca vea el contenido de las conversaciones (RF-13.3, RN-11, INV-12).
+El administrador ya tenía políticas de lectura sobre cada tabla y ninguna sobre `messages`. La historia se había estimado en 4
+puntos cuando era una lista.
+
+**Decisión.** El autor eligió el 2026-11-29, con el prototipo (tableros G1 a G6):
+
+1. **Dos vistas, «Solicitudes» y «Atenciones».** Una solicitud que llegó a acuerdo aparece solo en «Atenciones».
+2. **Un detalle de solo lectura**, con la línea de tiempo, el pago y, en una solicitud, sus ofertas.
+3. **Los filtros son dos botones con menú**, «Estado: …» y «Fechas: …». El de fechas tiene los atajos y el calendario de HU-32.
+4. **Filtra la fecha que muestra la tarjeta.**
+5. **Una solicitud muestra su presupuesto en la tarjeta**, y en el detalle cuántas ofertas recibió y el monto de la última.
+6. **Se entra desde una sección nueva «Supervisión» en Inicio**, debajo de «Por revisar».
+7. **De una cancelación se ve quién y cuándo, nunca el motivo.**
+8. **La historia sube de 4 a 8 puntos.**
+9. **Migración `hu33_admin_registry`:** las vistas `admin_request_registry` y `admin_attention_registry`.
+
+**Razonamiento.**
+
+- *Dos vistas y no una lista.* Una solicitud y una atención tienen estados distintos, y «Cancelada» existe en los dos. Con una
+  sola lista el filtro de estado mezclaría dos juegos. Cada vista recuerda su propio estado; las fechas son una sola para las dos.
+  Separarlas es además la regla de HT-27: cada atención se ve una sola vez.
+- *Vistas con los permisos de quien consulta y el filtro `is_admin()`.* Es el patrón de `payment_dispute_queue` (HU-28): las
+  políticas ya dejan leer al administrador, y el filtro impide que otra persona lea por la vista lo que no es suyo. Se les quita
+  todo a `anon` y `authenticated` salvo `select`. No son auto-actualizables (tienen uniones), y el experimento lo comprobó
+  intentando escribir por ellas.
+- *Nada de la conversación, ni del motivo, ni del contacto.* Las vistas no tienen columnas de mensajes, ni el motivo de cancelación,
+  ni correos ni teléfonos; el experimento lo comprueba en el catálogo. La cola de disputas muestra el correo porque ahí el
+  administrador tiene que preguntar; aquí solo supervisa. El detalle dice quién canceló y cuándo, porque eso es lo que se supervisa
+  (quién cancela y en qué momento del ciclo); el motivo es un texto libre escrito para la otra parte y puede contener datos de
+  salud, que es lo que INV-12 protege.
+- *Filtrar en el motor.* La lista es de 20 en 20 (RNF-08): filtrar en el teléfono daría falsos «sin resultados». PostgREST filtra
+  por columna y no por expresión, así que cada vista expone `card_at`, la fecha de la tarjeta, como columna.
+- *Orden por creación.* De lo más reciente a lo más antiguo (RF-13.4), con el identificador como desempate para que dos filas
+  creadas en el mismo instante no cambien de página.
+- *El pago visto desde afuera.* La regla de qué está pagado o pendiente es la de HU-32, ahora una función pura
+  (`paymentMarkOf`) que usan las dos historias. Los rótulos cambian: «Pagado», «Pago pendiente», «Pago por confirmar», «En disputa»
+  y «No pagado», porque «Cobrado» y «Por cobrar» hablan desde el profesional.
+- *Botones con menú y no atajos en línea.* Al 200 % y 320 dp, cinco estados y cuatro atajos en línea ocupaban unas seis líneas
+  antes de la primera tarjeta. Cada botón dice lo que está aplicado.
+- *El calendario es uno solo.* Pasó de `IncomeHeaderItems` a `ui/components/DayRangePickerDialog`, y sus textos de
+  `my_attentions_period_*` a `date_filter_*`, para que las dos historias usen el mismo sin copiarlo.
+- *Una segunda persona en la tarjeta común.* `ServiceCard` gana `secondPerson`, con el mismo ícono, para nombrar al paciente y al
+  profesional en dos líneas.
+- *Una relectura vieja se descarta.* Si el administrador cambia un filtro mientras una lectura viene en camino, esa lectura no
+  vuelve a pintar el filtro anterior; la página siguiente pide la consulta con la que se leyó la lista en pantalla.
+- *8 puntos.* Dos vistas con dos filtros, una pantalla de detalle, una entrada en Inicio y dos vistas del motor con su experimento
+  superan lo que HU-32, de 5 puntos, hizo sobre una lista que ya existía.
+
+**Límite que se declara.** La política `services_select_admin` deja al administrador leer la columna del motivo si consulta la
+tabla directamente, fuera de la aplicación. La decisión se cumple en lo que la aplicación y las vistas muestran. Cerrarlo en el motor
+exigiría privilegios por columna sobre `services`, que afectan a todos los roles; queda como trabajo posible.
+
+**Consecuencia.** El Sprint 9 tiene sus historias completas. El calendario y los atajos de fechas son un componente compartido.
+
+---
+
 ## Plantilla para entradas nuevas
 
 ```

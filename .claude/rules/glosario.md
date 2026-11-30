@@ -182,6 +182,11 @@ pasa a «Nombres retirados», al final.
 | Marca del pago | `PaymentMark` / `paymentMark` / `payment_status` en `my_attentions` | Lo que la tarjeta del profesional dice del pago en lugar de «Acordado»: `COLLECTED` («Cobrado»), `TO_COLLECT` («Por cobrar»), `TO_CONFIRM` («Por confirmar»), `IN_REVIEW` («En revisión»), `NOT_PAID` («No pagado») o `NONE`. Solo una atención completada lleva marca; el paciente no la ve (HU-32) |
 | Ingresos | `Income` / `my_income` / `collected_bob`, `to_collect_bob` / `IncomeSummaryCard` | Lo cobrado y lo que falta cobrar del profesional en un rango, sumado en el motor con la misma regla que la marca del pago, nunca en el teléfono (HU-32) |
 | Período del historial | `IncomePeriod` (`All`, `ThisMonth`, `PreviousMonth`, `Custom`) / `DayRange` / `AttentionRange` / `p_from`, `p_to` | El filtro de fechas de «Mis atenciones» del profesional. Los dos días elegidos cuentan, en la zona de La Paz; el motor recibe desde la medianoche del primero, incluida, hasta la del día siguiente al último, excluida (HU-32) |
+| Registro de la operación | `features/registry` / `RegistryScreen` / `admin_request_registry`, `admin_attention_registry` | Lo que el administrador supervisa: las solicitudes sin acuerdo y las atenciones, en dos vistas, con estado, participantes y montos, sin conversaciones, motivos ni contactos (HU-33) |
+| Registro de una solicitud o atención | `RegistryRecord` (`RequestRecord`, `AttentionRecord`) / `RegistryView` / `RegistryQuery` | Una fila del registro y la consulta de una página: la vista, su estado y el rango de la fecha de la tarjeta, `card_at` en el motor (HU-33) |
+| Línea de tiempo del registro | `TimelineEvent` / `timeline` | Lo que pasó en una atención, en orden: solicitada, acordada con sus ofertas, cita, inicio, completada o cancelada por quién. Nunca por qué (HU-33) |
+| Marca del pago, regla | `paymentMarkOf` | La regla de la marca del pago, común al historial del profesional y al registro del administrador; cambian solo los rótulos (HU-32, HU-33) |
+| Calendario de rango | `DayRangePickerDialog` / `date_filter_*` | El calendario de fechas compartido por el historial del profesional y el registro, sin la línea de fechas que se desplazaba (HU-32, HU-33) |
 
 ## Suscripción del profesional
 
@@ -276,7 +281,7 @@ pasa a «Nombres retirados», al final.
 | Solicitudes cerca de ti | `NearbyRequests` | Las primeras tres de la bandeja en el Inicio del profesional, con «Ver todas» |
 | Tu solicitud | `PatientHomeUiState.Content.activeRequest` | La inmediata activa del paciente en su Inicio. Un atajo: si su lectura falla, no se dibuja |
 | Vistas de Solicitudes | `RequestsTabContent` / `ProfessionalRequestsTab` / `PatientRequestsTab` / `RequestsView` | `REQUESTS` («Disponibles» o «Mis solicitudes») y `MY_ATTENTIONS`. Salir del destino vuelve a la primera; volver de una atención conserva la vista |
-| Tarjeta común | `ServiceCard` / `ServiceCardAmount` | La tarjeta de las tres listas: los dos lados leen lo mismo en el mismo lugar. Sus ranuras `review` (antes del monto) y `footer` (después) son de HU-31 y HU-30; el rótulo del monto lleva un tono, `AmountLabelTone`, desde HU-32 |
+| Tarjeta común | `ServiceCard` / `ServiceCardAmount` | La tarjeta de las tres listas: los dos lados leen lo mismo en el mismo lugar. Sus ranuras `review` (antes del monto) y `footer` (después) son de HU-31 y HU-30; el rótulo del monto lleva un tono, `AmountLabelTone`, desde HU-32, y `secondPerson` nombra a la segunda persona en el registro de HU-33 |
 | Píldora de estado | `StatusBadge` / `StatusTone` | El estado de una solicitud o atención, igual dondequiera que se lea |
 | Deslizar para actualizar | `RefreshableContent` / `ListRefresher` / `ListRefresh` | Relee la primera página; si falla, deja la lista como estaba y lo dice |
 | Selector desplegable | `ExpandableOptionPicker` | Para elegir entre muchas opciones de nombre largo, como los tipos de servicio |
