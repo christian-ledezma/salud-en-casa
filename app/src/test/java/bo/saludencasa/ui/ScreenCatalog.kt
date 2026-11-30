@@ -77,6 +77,8 @@ class ScreenCatalog(
                 "bo.saludencasa.features.verification.presentation.FullScreenDocumentImageKt",
                 "bo.saludencasa.features.disputes.presentation.DisputeQueueScreenKt",
                 "bo.saludencasa.features.disputes.presentation.DisputeReviewScreenKt",
+                "bo.saludencasa.features.registry.presentation.RegistryScreenKt",
+                "bo.saludencasa.features.registry.presentation.RegistryDetailScreenKt",
                 "bo.saludencasa.features.subscription.presentation.SubscriptionScreenKt",
                 "bo.saludencasa.features.catalog.presentation.MyServicesScreenKt",
                 "bo.saludencasa.features.search.presentation.ProfessionalSearchScreenKt",

@@ -252,10 +252,10 @@ class MyAttentionsScreenLargeFontTest {
 
         val locale = Locale.getDefault()
         listOf(
-            string(R.string.my_attentions_period_all),
-            string(R.string.my_attentions_period_this_month),
-            string(R.string.my_attentions_period_previous_month),
-            string(R.string.my_attentions_period_choose),
+            string(R.string.date_filter_all),
+            string(R.string.date_filter_this_month),
+            string(R.string.date_filter_previous_month),
+            string(R.string.date_filter_choose),
             string(R.string.my_attentions_income_all_title),
             formatBob(BigDecimal("175.00"), locale),
             formatBob(BigDecimal("55.00"), locale),
@@ -313,7 +313,7 @@ class MyAttentionsScreenLargeFontTest {
         )
 
         composeRule.onNodeWithText(string(R.string.attention_payment_mark_collected)).assertDoesNotExist()
-        composeRule.onNodeWithText(string(R.string.my_attentions_period_all)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.date_filter_all)).assertDoesNotExist()
         composeRule.assertFitsTheScreen(composeRule.onNodeWithText(string(R.string.service_card_amount_agreed)))
     }
 
@@ -325,8 +325,8 @@ class MyAttentionsScreenLargeFontTest {
             MyAttentionsActions(onSelectPeriod = { chosen += it }),
         )
 
-        composeRule.onNodeWithText(string(R.string.my_attentions_period_this_month)).performClick()
-        composeRule.onNodeWithText(string(R.string.my_attentions_period_previous_month)).performClick()
+        composeRule.onNodeWithText(string(R.string.date_filter_this_month)).performClick()
+        composeRule.onNodeWithText(string(R.string.date_filter_previous_month)).performClick()
 
         assertEquals(listOf(IncomePeriod.ThisMonth, IncomePeriod.PreviousMonth), chosen)
     }
@@ -336,9 +336,9 @@ class MyAttentionsScreenLargeFontTest {
     fun choosingDatesOpensTheCalendarThatNeedsBothDays() {
         show(professional(listOf(attentionSummary())))
 
-        composeRule.onNodeWithText(string(R.string.my_attentions_period_choose)).performClick()
+        composeRule.onNodeWithText(string(R.string.date_filter_choose)).performClick()
 
-        val apply = composeRule.onNodeWithText(string(R.string.my_attentions_period_apply))
+        val apply = composeRule.onNodeWithText(string(R.string.date_filter_apply))
         composeRule.assertFitsTheScreenWithoutScrolling(apply)
         apply.assertIsNotEnabled()
         composeRule.assertFitsTheScreenWithoutScrolling(
@@ -362,14 +362,14 @@ class MyAttentionsScreenLargeFontTest {
     fun applyWaitsForTheSecondDay() {
         val applied = mutableListOf<IncomePeriod>()
         show(professional(listOf(attentionSummary())), MyAttentionsActions(onSelectPeriod = { applied += it }))
-        composeRule.onNodeWithText(string(R.string.my_attentions_period_choose)).performClick()
+        composeRule.onNodeWithText(string(R.string.date_filter_choose)).performClick()
 
         composeRule.onAllNodes(dayOfMonth(10)).onFirst().performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithText(string(R.string.my_attentions_period_apply)).assertIsNotEnabled()
+        composeRule.onNodeWithText(string(R.string.date_filter_apply)).assertIsNotEnabled()
 
         composeRule.onAllNodes(dayOfMonth(12)).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         composeRule
-            .onNodeWithText(string(R.string.my_attentions_period_apply))
+            .onNodeWithText(string(R.string.date_filter_apply))
             .assertIsEnabled()
             .performSemanticsAction(SemanticsActions.OnClick)
 
@@ -387,7 +387,7 @@ class MyAttentionsScreenLargeFontTest {
         val chip =
             composeRule.onNodeWithText(
                 string(
-                    R.string.my_attentions_period_custom,
+                    R.string.date_filter_custom,
                     formatDayMonth(range.first, locale),
                     formatDayMonth(range.last, locale),
                 ),
@@ -395,7 +395,7 @@ class MyAttentionsScreenLargeFontTest {
         composeRule.assertFitsTheScreen(chip)
         chip.performClick()
 
-        composeRule.onNodeWithText(string(R.string.my_attentions_period_apply)).assertIsEnabled()
+        composeRule.onNodeWithText(string(R.string.date_filter_apply)).assertIsEnabled()
     }
 
     @Test

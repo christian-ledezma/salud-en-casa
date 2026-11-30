@@ -339,6 +339,21 @@ class HomeShellLargeFontTest {
         composeRule.onNodeWithText(string(R.string.common_nav_settings)).assertDoesNotExist()
     }
 
+    // docs/decisions.md, 2026-11-29, HU-33: the registry has its own section, apart from what
+    // waits for the administrator's action, and the row opens it.
+    @Test
+    fun anAdministratorOpensTheRegistryFromSupervision() {
+        var opened = 0
+        show(setOf(UserRole.ADMIN), UserRole.ADMIN, navigation = HomeNavigation(onOpenRegistry = { opened++ }))
+
+        composeRule.assertFitsTheScreen(composeRule.onNodeWithText(string(R.string.home_supervision_section_title)))
+        val row = composeRule.onNodeWithText(string(R.string.home_registry_title))
+        composeRule.assertFitsTheScreen(row)
+        row.performClick()
+
+        assertEquals(1, opened)
+    }
+
     // The wiring the review of pull request #2 found broken, and that
     // AccountViewModelTest could not catch: the button has to ask again.
     @Test
