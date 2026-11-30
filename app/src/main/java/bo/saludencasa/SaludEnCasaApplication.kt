@@ -11,6 +11,7 @@ import bo.saludencasa.di.homeModule
 import bo.saludencasa.di.locationModule
 import bo.saludencasa.di.notificationsModule
 import bo.saludencasa.di.profileModule
+import bo.saludencasa.di.registryModule
 import bo.saludencasa.di.requestsModule
 import bo.saludencasa.di.reviewModule
 import bo.saludencasa.di.searchModule
@@ -36,6 +37,7 @@ class SaludEnCasaApplication : Application() {
                 locationModule,
                 verificationModule,
                 disputesModule,
+                registryModule,
                 subscriptionModule,
                 catalogModule,
                 searchModule,

@@ -47,6 +47,7 @@ import bo.saludencasa.features.services.domain.model.Income
 import bo.saludencasa.features.services.domain.model.IncomePeriod
 import bo.saludencasa.features.services.domain.model.PaymentMark
 import bo.saludencasa.ui.components.AmountLabelTone
+import bo.saludencasa.ui.components.DayRangePickerDialog
 import bo.saludencasa.ui.theme.SaludEnCasaTheme
 import bo.saludencasa.ui.theme.Spacing
 import java.math.BigDecimal
@@ -71,17 +72,17 @@ internal fun PeriodFilter(
         horizontalArrangement = Arrangement.spacedBy(Spacing.scale8),
     ) {
         PeriodChip(
-            label = stringResource(R.string.my_attentions_period_all),
+            label = stringResource(R.string.date_filter_all),
             selected = header.period == IncomePeriod.All,
             onClick = { onSelectPeriod(IncomePeriod.All) },
         )
         PeriodChip(
-            label = stringResource(R.string.my_attentions_period_this_month),
+            label = stringResource(R.string.date_filter_this_month),
             selected = header.period == IncomePeriod.ThisMonth,
             onClick = { onSelectPeriod(IncomePeriod.ThisMonth) },
         )
         PeriodChip(
-            label = stringResource(R.string.my_attentions_period_previous_month),
+            label = stringResource(R.string.date_filter_previous_month),
             selected = header.period == IncomePeriod.PreviousMonth,
             onClick = { onSelectPeriod(IncomePeriod.PreviousMonth) },
         )
@@ -89,23 +90,24 @@ internal fun PeriodFilter(
             label =
                 custom?.let {
                     stringResource(
-                        R.string.my_attentions_period_custom,
+                        R.string.date_filter_custom,
                         formatDayMonth(it.range.first, locale),
                         formatDayMonth(it.range.last, locale),
                     )
-                } ?: stringResource(R.string.my_attentions_period_choose),
+                } ?: stringResource(R.string.date_filter_choose),
             selected = custom != null,
             onClick = { pickerOpen = true },
         )
     }
 
     if (pickerOpen) {
-        RangePickerDialog(
-            initial = custom?.range,
+        DayRangePickerDialog(
+            initialFirst = custom?.range?.first,
+            initialLast = custom?.range?.last,
             onDismiss = { pickerOpen = false },
-            onApply = { range ->
+            onApply = { first, last ->
                 pickerOpen = false
-                onSelectPeriod(IncomePeriod.Custom(range))
+                onSelectPeriod(IncomePeriod.Custom(DayRange(first, last)))
             },
         )
     }
@@ -129,67 +131,6 @@ private fun PeriodChip(
             },
     )
 }
-
-// The picker works in UTC midnight, so the conversion uses UTC in both directions, as
-// the birth date of the profile does.
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun RangePickerDialog(
-    initial: DayRange?,
-    onDismiss: () -> Unit,
-    onApply: (DayRange) -> Unit,
-) {
-    val state =
-        rememberDateRangePickerState(
-            initialSelectedStartDateMillis = initial?.first?.toUtcMillis(),
-            initialSelectedEndDateMillis = initial?.last?.toUtcMillis(),
-        )
-
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.scale12),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_close_date_picker))
-                    }
-                    val start = state.selectedStartDateMillis
-                    val end = state.selectedEndDateMillis
-                    TextButton(
-                        onClick = {
-                            if (start != null && end != null) {
-                                onApply(DayRange(start.toLocalDate(), end.toLocalDate()))
-                            }
-                        },
-                        enabled = start != null && end != null,
-                    ) {
-                        Text(text = stringResource(R.string.my_attentions_period_apply))
-                    }
-                }
-                // docs/decisions.md, 2026-11-28, HU-32, the calendar without its headline.
-                DateRangePicker(
-                    state = state,
-                    headline = null,
-                    showModeToggle = false,
-                    title = {
-                        Text(
-                            text = stringResource(R.string.my_attentions_period_picker_title),
-                            modifier = Modifier.padding(start = Spacing.scale24, top = Spacing.scale16),
-                        )
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-private fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-private fun Long.toLocalDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
 @Composable
 internal fun IncomeSummaryCard(

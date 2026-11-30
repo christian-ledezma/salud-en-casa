@@ -116,6 +116,7 @@ data class HomeNavigation(
     val onOpenVerification: () -> Unit = {},
     val onOpenDocumentReview: () -> Unit = {},
     val onOpenDisputes: () -> Unit = {},
+    val onOpenRegistry: () -> Unit = {},
     val onOpenSubscription: () -> Unit = {},
 )
 
@@ -304,6 +305,7 @@ private fun SignedInShell(
                         greeting = greeting,
                         onOpenDocumentReview = navigation.onOpenDocumentReview,
                         onOpenDisputes = navigation.onOpenDisputes,
+                        onOpenRegistry = navigation.onOpenRegistry,
                     )
                 }
 

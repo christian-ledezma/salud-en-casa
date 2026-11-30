@@ -23,29 +23,8 @@ data class AttentionSummary(
     val myRating: Int? = null,
     val paymentStatus: PaymentStatus? = null,
 ) {
-    // docs/decisions.md, 2026-11-28, HU-32, the payment mark. my_income sums by this rule.
     val paymentMark: PaymentMark
-        get() =
-            if (status != ServiceStatus.COMPLETED) {
-                PaymentMark.NONE
-            } else {
-                when (paymentStatus) {
-                    PaymentStatus.PROFESSIONAL_CONFIRMED,
-                    PaymentStatus.BOTH_CONFIRMED,
-                    PaymentStatus.RESOLVED_PAID,
-                    -> PaymentMark.COLLECTED
-
-                    PaymentStatus.PENDING -> PaymentMark.TO_COLLECT
-
-                    PaymentStatus.PATIENT_CONFIRMED -> PaymentMark.TO_CONFIRM
-
-                    PaymentStatus.DISPUTED -> PaymentMark.IN_REVIEW
-
-                    PaymentStatus.RESOLVED_NOT_PAID -> PaymentMark.NOT_PAID
-
-                    PaymentStatus.CANCELLED, null -> PaymentMark.NONE
-                }
-            }
+        get() = paymentMarkOf(status, paymentStatus)
 
     // docs/decisions.md, 2026-11-28, HU-31, what the card says about the rating.
     val reviewMark: ReviewMark
@@ -75,6 +54,33 @@ sealed interface ReviewMark {
 
     data object None : ReviewMark
 }
+
+// docs/decisions.md, 2026-11-28, HU-32, the payment mark. my_income sums by this rule, and the
+// administrator's registry reads it too (2026-11-29, HU-33).
+fun paymentMarkOf(
+    status: ServiceStatus,
+    paymentStatus: PaymentStatus?,
+): PaymentMark =
+    if (status != ServiceStatus.COMPLETED) {
+        PaymentMark.NONE
+    } else {
+        when (paymentStatus) {
+            PaymentStatus.PROFESSIONAL_CONFIRMED,
+            PaymentStatus.BOTH_CONFIRMED,
+            PaymentStatus.RESOLVED_PAID,
+            -> PaymentMark.COLLECTED
+
+            PaymentStatus.PENDING -> PaymentMark.TO_COLLECT
+
+            PaymentStatus.PATIENT_CONFIRMED -> PaymentMark.TO_CONFIRM
+
+            PaymentStatus.DISPUTED -> PaymentMark.IN_REVIEW
+
+            PaymentStatus.RESOLVED_NOT_PAID -> PaymentMark.NOT_PAID
+
+            PaymentStatus.CANCELLED, null -> PaymentMark.NONE
+        }
+    }
 
 enum class PaymentMark {
     COLLECTED,

@@ -26,6 +26,9 @@ import bo.saludencasa.features.notifications.presentation.OpenNotificationViewMo
 import bo.saludencasa.features.profile.presentation.ProfileScreen
 import bo.saludencasa.features.profile.presentation.PublicProfileScreen
 import bo.saludencasa.features.profile.presentation.RoleSelectionScreen
+import bo.saludencasa.features.registry.domain.model.RegistryView
+import bo.saludencasa.features.registry.presentation.RegistryDetailScreen
+import bo.saludencasa.features.registry.presentation.RegistryScreen
 import bo.saludencasa.features.requests.presentation.ImmediateCareScreen
 import bo.saludencasa.features.requests.presentation.InboxScreen
 import bo.saludencasa.features.requests.presentation.MyRequestsScreen
@@ -106,6 +109,7 @@ fun SaludEnCasaNavHost(
                         onOpenVerification = { navController.navigate(VerificationRoute) },
                         onOpenDocumentReview = { navController.navigate(DocumentReviewQueueRoute) },
                         onOpenDisputes = { navController.navigate(DisputeQueueRoute) },
+                        onOpenRegistry = { navController.navigate(RegistryRoute) },
                         onOpenSubscription = { navController.navigate(SubscriptionRoute) },
                     ),
             )
@@ -313,6 +317,30 @@ fun SaludEnCasaNavHost(
         composable<DisputeReviewRoute> { entry ->
             DisputeReviewScreen(
                 paymentId = entry.toRoute<DisputeReviewRoute>().paymentId,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<RegistryRoute> {
+            RegistryScreen(
+                onBack = { navController.popBackStack() },
+                onOpenRecord = { requestId, view ->
+                    navController.navigate(
+                        RegistryRecordRoute(
+                            requestId,
+                            attention =
+                                view == RegistryView.ATTENTIONS,
+                        ),
+                    )
+                },
+            )
+        }
+
+        composable<RegistryRecordRoute> { entry ->
+            val route = entry.toRoute<RegistryRecordRoute>()
+            RegistryDetailScreen(
+                requestId = route.requestId,
+                view = if (route.attention) RegistryView.ATTENTIONS else RegistryView.REQUESTS,
                 onBack = { navController.popBackStack() },
             )
         }

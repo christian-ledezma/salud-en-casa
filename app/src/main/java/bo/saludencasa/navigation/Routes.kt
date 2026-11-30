@@ -108,6 +108,17 @@ data class DisputeReviewRoute(
     val paymentId: String,
 )
 
+// HU-33: the administrator's registry of requests and attentions, and one of its records.
+@Serializable
+data object RegistryRoute
+
+// A boolean and not RegistryView: an enum in a route needs @Keep, which the domain cannot carry.
+@Serializable
+data class RegistryRecordRoute(
+    val requestId: String,
+    val attention: Boolean,
+)
+
 // HU-38: the professional's own subscription.
 @Serializable
 data object SubscriptionRoute

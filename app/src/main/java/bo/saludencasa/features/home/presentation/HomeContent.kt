@@ -316,6 +316,7 @@ internal fun AdminHome(
     onOpenDocumentReview: () -> Unit,
     onOpenDisputes: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenRegistry: () -> Unit = {},
 ) {
     HomeColumn(modifier = modifier) {
         StaggeredEntrance(index = 0, modifier = Modifier.fillMaxWidth()) { greeting() }
@@ -334,6 +335,18 @@ internal fun AdminHome(
                     details = listOf(stringResource(R.string.home_review_disputes_body)),
                     icon = painterResource(R.drawable.ic_payments),
                     onClick = onOpenDisputes,
+                )
+            }
+        }
+        // docs/decisions.md, 2026-11-29, HU-33: what waits for an action apart from what is only read.
+        StaggeredEntrance(index = 3) { SectionTitle(text = stringResource(R.string.home_supervision_section_title)) }
+        StaggeredEntrance(index = 4, modifier = Modifier.fillMaxWidth()) {
+            HomeRowGroup {
+                HomeRow(
+                    title = stringResource(R.string.home_registry_title),
+                    details = listOf(stringResource(R.string.home_registry_body)),
+                    icon = painterResource(R.drawable.ic_group),
+                    onClick = onOpenRegistry,
                 )
             }
         }

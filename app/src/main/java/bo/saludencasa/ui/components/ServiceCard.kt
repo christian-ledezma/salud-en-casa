@@ -55,6 +55,8 @@ fun ServiceCard(
     modifier: Modifier = Modifier,
     highlight: String? = null,
     counterpart: String? = null,
+    // The administrator's registry names both parties (docs/decisions.md, 2026-11-29, HU-33).
+    secondPerson: String? = null,
     distance: String? = null,
     place: String? = null,
     note: String? = null,
@@ -89,6 +91,9 @@ fun ServiceCard(
                 Text(text = it, style = typography.labelLarge, color = colors.primary)
             }
             counterpart?.let {
+                CardLine(rememberVectorPainter(Icons.Filled.Person), it, typography.labelLarge)
+            }
+            secondPerson?.let {
                 CardLine(rememberVectorPainter(Icons.Filled.Person), it, typography.labelLarge)
             }
             distance?.let {
